@@ -141,7 +141,7 @@ export function loadFaceModel() {
       const options = delegate => ({
         baseOptions: { modelAssetPath: MODEL_URL, delegate },
         runningMode: 'VIDEO',
-        numFaces: 2,                     // 2 supaya kita tahu kalau ada lebih dari satu wajah
+        numFaces: 3,                     // >1 supaya tahu ada orang lain; 3 supaya wajah jauh tidak "menggeser" wajah dekat kedua
         minFaceDetectionConfidence: 0.6,
         minFacePresenceConfidence: 0.6,
         minTrackingConfidence: 0.5,
@@ -223,14 +223,15 @@ const avg = (lm, ids) => {
  * yaw: offset hidung terhadap titik tengah mata, dinormalisasi jarak mata (≈0 = menghadap lurus).
  */
 export function analyzeFaces(faces, map) {
-  if (!faces.length) return { count: 0, face: null };
-  let best = null;
+  if (!faces.length) return { count: 0, face: null, widths: [] };
+  let best = null; const widths = [];   // lebar tiap wajah (0..1 lebar frame) → dipakai untuk mengabaikan wajah kecil/jauh
   for (const lm of faces) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < 468; i++) {           // 468 titik mesh (tanpa iris)
       const p = lm[i]; if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
     }
     const area = (x1 - x0) * (y1 - y0);
+    widths.push(x1 - x0);
     if (!best || area > best.area) best = { lm, area };
   }
   const lm = best.lm;
@@ -244,6 +245,7 @@ export function analyzeFaces(faces, map) {
   const yaw = (nose.x - (eyeR.x + eyeL.x) / 2) / eyeDist;
   return {
     count: faces.length,
+    widths,
     face: { pts, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }, yaw }
   };
 }

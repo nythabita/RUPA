@@ -147,12 +147,6 @@ img{display:block;-webkit-user-drag:none}
 .screen.is-active .badge{animation:badgeIn 520ms var(--eo) 700ms both}
 @keyframes badgeIn{from{transform:rotate(-40deg) scale(0)}}
 
-/* S2 source */
-.s2-title{top:177px;font-size:40px}
-.s2-logo{left:240px;top:271px;width:800px;height:175px}
-.s2-note{top:470px;font-size:20px;color:var(--grey)}
-.s2-note b{color:var(--teal-dd);font-weight:600}
-#btnNext{left:240px;top:560px;width:800px;height:84px;font-size:28px}
 
 /* S3/S4 scan */
 #pill{left:515px;top:716px;width:250px;height:56px;font-size:20px;border-radius:20px}
@@ -193,7 +187,7 @@ img{display:block;-webkit-user-drag:none}
 @keyframes auto{to{transform:scaleX(1)}}
 
 /* receipt */
-.paper-wrap{left:140px;top:128px;width:470px;height:560px;filter:drop-shadow(0 24px 30px rgba(18,103,100,.22))}
+.paper-wrap{left:140px;top:110px;width:470px;height:630px;filter:drop-shadow(0 24px 30px rgba(18,103,100,.22))}
 .paper{position:absolute;inset:0;background:#fff;border-radius:20px 20px 0 0;padding:30px 34px 0;
   -webkit-mask:radial-gradient(circle 9px at 50% 100%,transparent 98%,#000) bottom/22px 100% repeat-x, linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat;
   mask:radial-gradient(circle 9px at 11px 100%,transparent 98%,#000) bottom/22px 18px repeat-x, linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat}
@@ -211,6 +205,8 @@ img{display:block;-webkit-user-drag:none}
 .p-rows{display:flex;flex-direction:column;gap:17px}
 .p-row{display:flex;justify-content:space-between;gap:16px;font-size:17px;color:var(--grey)}
 .p-row .v{color:var(--ink);font-weight:600;text-align:right}
+.p-row.audit{margin:-5px -10px;padding:5px 10px;border-radius:10px;background:var(--mint)}
+.p-row.audit .v{color:var(--teal-dd)}
 .p-foot{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--grey);line-height:1.35}
 .p-foot svg{flex:none}
 .r-col{left:680px;top:132px;width:460px}
@@ -248,6 +244,68 @@ img{display:block;-webkit-user-drag:none}
 .sent .again{margin-top:18px;font-size:16px;font-weight:600;color:var(--teal-dd);padding:8px 14px;border-radius:12px}
 .sent .again:hover{background:var(--mint)}
 #btnDone{width:100%;height:60px;font-size:21px;margin-top:16px}
+
+/* ---------- alur baru (Des 2026): konfirmasi tap, PIN, fallback, jaringan ---------- */
+/* indikator jaringan: hijau = WiFi, kuning = 4G cadangan, merah = offline */
+#net{right:34px;top:52px;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:var(--mint);color:var(--teal-dd);font-size:15px;font-weight:600;box-shadow:0 4px 12px -8px rgba(0,0,0,.25);transition:background 300ms,color 300ms}
+#net i{width:9px;height:9px;border-radius:50%;background:#2fb36b;flex:none}
+#net.cell{background:#fff3dc;color:#a05a00}#net.cell i{background:var(--amber)}
+#net.off{background:#fdecea;color:var(--red)}#net.off i{background:var(--red)}
+.stage.cam #net:not(.off):not(.cell){background:rgba(255,255,255,.9)}
+:root{--red:#d9534f;--amber:#e0a030}
+
+/* layar siap memindai: nominal + petunjuk kamera mati */
+.amt-chip{left:50%;translate:-50% 0;width:max-content;top:126px;padding:10px 26px;border-radius:16px;background:rgba(255,255,255,.85);border:1px solid var(--line);font-size:21px;font-weight:600;z-index:3;transition:background 400ms,color 400ms,border-color 400ms}
+.stage.cam .amt-chip{background:rgba(40,52,52,.55);border-color:rgba(255,255,255,.25);color:#fff;backdrop-filter:blur(6px)}
+.cam-hint{left:50%;translate:-50% 0;width:max-content;top:360px;padding:10px 20px;border-radius:16px;background:rgba(255,255,255,.88);text-align:center;font-size:21px;line-height:1.45;color:var(--grey);z-index:3;transition:opacity 300ms}
+.stage.cam .cam-hint{opacity:0}
+/* pill: lebar mengikuti teks, oranye untuk arahan */
+#pill{left:50%;translate:-50% 0;width:max-content;min-width:250px;padding:0 30px;transition:background 300ms,box-shadow 300ms}
+#pill.warn{background:linear-gradient(180deg,#f0b447 0%,#de9a2a 100%);box-shadow:0 12px 26px -8px rgba(200,130,30,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+#pill.warn .fill{opacity:0}
+.stage.warn #hexMain{stroke:#f0b447}
+.stage.warn #corners path{stroke:rgba(255,255,255,.85)}
+
+/* layar kolom (konfirmasi, PIN, gagal, offline) */
+.col{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 40px 40px;text-align:center}
+.col h2{font-size:38px;font-weight:500;letter-spacing:-.2px}
+.col .lead{font-size:20px;color:var(--grey);line-height:1.45;margin-top:10px;max-width:640px}
+.col .fine{font-size:15px;color:var(--grey);margin-top:22px}
+.big-ic{width:116px;height:116px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:60px;font-weight:700;margin-bottom:26px;box-shadow:0 18px 36px -14px rgba(0,0,0,.35)}
+.big-ic.amber{background:linear-gradient(180deg,#f0b447,#d98f20)}
+.big-ic.red{background:linear-gradient(180deg,#ea6b66,#c63f3a)}
+.btn-row{display:flex;gap:20px;margin-top:30px}
+.btn-stack{display:flex;flex-direction:column;gap:16px;margin-top:34px;width:500px}
+.col .btn,.col .ghost{height:72px;font-size:24px;padding:0 30px}
+.col .ghost{border-radius:20px;background:#fff}
+.btn-stack .btn,.btn-stack .ghost{width:100%}
+
+/* konfirmasi pembayaran (tap pelanggan) */
+.cf-card{width:600px;margin-top:28px;padding:30px 44px;border-radius:28px;background:rgba(255,255,255,.9);border:1px solid var(--line);box-shadow:0 22px 44px -28px rgba(18,103,100,.45);text-align:left;backdrop-filter:blur(8px)}
+.cf-who{display:flex;align-items:center;gap:20px}
+.cf-av{width:74px;height:74px;border-radius:50%;background:var(--mint-2);color:var(--teal-dd);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;flex:none}
+.cf-who b{display:block;font-size:28px;font-weight:700}
+.cf-who span{font-size:16px;color:var(--grey);line-height:1.35}
+.cf-lbl{margin-top:24px;font-size:18px;color:var(--grey)}
+.cf-amt{font-size:58px;font-weight:700;letter-spacing:-1px;line-height:1.1}
+.cf-tags{display:flex;gap:12px;margin-top:16px}
+.tag2{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:14px;background:var(--mint);color:var(--teal-dd);font-size:18px;font-weight:600}
+.tag2 i{width:11px;height:11px;border-radius:50%;background:var(--teal-dd)}
+#btnNotMe{width:220px}#btnConfirm{width:360px}
+
+/* PIN dengan keypad acak */
+.pin-note{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:10px;background:#fff3dc;color:#a05a00;font-size:16px;font-weight:600}
+.pin-dots{display:flex;gap:22px;margin:26px 0 22px}
+.pin-dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--teal-d);transition:background 150ms,transform 150ms var(--eo)}
+.pin-dots i.on{background:var(--teal-d);transform:scale(1.08)}
+.pin-dots.err{animation:shake 380ms var(--es)}
+.pin-dots.err i{border-color:var(--red)}
+.keypad{display:grid;grid-template-columns:repeat(3,150px);gap:16px}
+.key{height:76px;border-radius:18px;background:var(--mint);font-size:34px;font-weight:500;color:var(--ink);transition:transform 120ms var(--eo),background 120ms}
+.key:active{transform:scale(.95);background:var(--mint-2)}
+.key.fn{background:#fff;border:1.5px solid var(--line);font-size:20px;color:var(--grey);font-weight:500}
+.pin-msg{min-height:22px;margin-top:16px;font-size:16px;color:var(--grey)}
+.pin-msg.err{color:var(--red);font-weight:600}
 
 /* toast + outro */
 #toast{left:50%;bottom:28px;transform:translate(-50%,20px);padding:12px 20px;border-radius:14px;background:rgba(13,20,20,.86);color:#fff;font-size:16px;opacity:0;transition:opacity 260ms var(--eo),transform 320ms var(--eo);z-index:40;white-space:nowrap}
@@ -301,12 +359,6 @@ html.m body{background:#fff;touch-action:manipulation}
 .m #payRupa .lbl{top:82px!important}
 .m .badge{left:134px;top:-16px}
 
-/* S2 sumber saldo */
-.m .s2-title{top:calc(var(--H) * .24);font-size:26px}
-.m .s2-logo{left:45px;top:calc(var(--H) * .24 + 66px);width:340px;height:74px}
-.m .s2-note{left:30px;right:30px;top:calc(var(--H) * .24 + 166px);font-size:17px;line-height:1.45}
-.m #btnNext{left:30px;top:calc(var(--H) - 124px);width:370px;height:64px;font-size:22px}
-
 /* S3 pindai */
 .m #pill{left:90px;top:calc(var(--H) - 96px)}
 
@@ -328,7 +380,8 @@ html.m body{background:#fff;touch-action:manipulation}
 
 /* struk + email: ditumpuk atas-bawah */
 .m [data-screen="receipt"]{--rt:max(80px,calc((var(--H) - 660px) / 2))}
-.m .paper-wrap{left:20px;top:var(--rt);width:390px;height:344px}
+.m .paper-wrap{left:20px;top:var(--rt);width:390px;height:350px}
+.m .paper .dash:last-of-type,.m .p-foot{display:none}
 .m .paper{padding:20px 22px 0}
 .m .p-store b{font-size:20px}
 .m .p-store span{font-size:13px}
@@ -341,7 +394,7 @@ html.m body{background:#fff;touch-action:manipulation}
 .m .p-row{font-size:13.5px}
 .m .p-foot{font-size:11.5px}
 .m .p-foot svg{width:26px;height:22px}
-.m .r-col{left:20px;top:calc(var(--rt) + 356px);width:390px}
+.m .r-col{left:20px;top:calc(var(--rt) + 362px);width:390px}
 .m .r-col > .rise:first-child{display:none}
 .m .mail-card{margin-top:0;height:244px}
 .m .mail-pane{padding:18px 20px}
@@ -356,6 +409,33 @@ html.m body{background:#fff;touch-action:manipulation}
 .m .sent h3{font-size:18px}
 .m .sent p{font-size:15px}
 .m #btnDone{height:50px;font-size:18px;margin-top:10px}
+
+/* alur baru di HP */
+.m #net{right:14px;top:26px;font-size:12px;padding:6px 10px}
+.m .amt-chip{top:84px;font-size:16px;padding:8px 16px}
+.m .cam-hint{top:calc(var(--hc) - 30px);font-size:16px}
+.m #pill{left:50%;min-width:220px;max-width:400px;padding:0 18px;font-size:17px}
+.m .col{padding:80px 20px 24px}
+.m .col h2{font-size:26px}
+.m .col .lead{font-size:16px}
+.m .col .fine{font-size:13px}
+.m .big-ic{width:88px;height:88px;font-size:44px;margin-bottom:18px}
+.m .btn-row{flex-direction:column-reverse;gap:12px;width:100%;margin-top:22px}
+.m .btn-stack{width:100%;margin-top:24px;gap:12px}
+.m .col .btn,.m .col .ghost{height:58px;font-size:19px;width:100%}
+.m .cf-card{width:100%;padding:22px 22px;margin-top:20px}
+.m .cf-av{width:56px;height:56px;font-size:24px}
+.m .cf-who b{font-size:22px}
+.m .cf-who span{font-size:13px}
+.m .cf-amt{font-size:42px}
+.m .tag2{font-size:14px;padding:7px 12px}
+.m .keypad{grid-template-columns:repeat(3,104px);gap:12px}
+.m .key{height:62px;font-size:28px}
+.m .key.fn{font-size:16px}
+.m .pin-dots{gap:16px;margin:18px 0 16px}
+.m .pin-dots i{width:18px;height:18px}
+.m #btnNotMe,.m #btnConfirm,.m #btnQrisStatic,.m #btnCash{width:100%!important}
+.m .nav{max-width:calc(100vw - 12px);overflow-x:auto}
 
 /* overlay */
 .m #outro h2{font-size:34px}
@@ -419,7 +499,7 @@ html.m body{background:#fff;touch-action:manipulation}
   <!-- SCREEN 01 · Payment method -->
   <section class="screen is-active" data-screen="method">
     <div class="abs center-x s1-label rise" style="--i:0">Total Belanja</div>
-    <div class="abs center-x s1-amount rise" style="--i:1">Rp450.000</div>
+    <div class="abs center-x s1-amount rise" style="--i:1" data-amt>Rp450.000</div>
     <div class="abs s1-line"></div>
     <div class="abs center-x s1-q rise" style="--i:3">Kamu Mau Bayar Pakai Apa?</div>
     <div class="abs rise" style="--i:4;inset:0;pointer-events:none">
@@ -462,27 +542,82 @@ html.m body{background:#fff;touch-action:manipulation}
     </div>
   </section>
 
-  <!-- SCREEN 02 · Payment source -->
-  <section class="screen" data-screen="source">
-    <div class="abs center-x s2-title rise" style="--i:0">Konfirmasi Sumber Saldo</div>
-    <img class="abs s2-logo rise" style="--i:1" src="assets/gopay.webp" alt="GoPay">
-    <div class="abs center-x s2-note rise" style="--i:2">Rp450.000 akan dibayar dengan saldo <b>GoPay</b> Anda</div>
-    <button class="abs btn rise" style="--i:3" id="btnNext">Lanjutkan</button>
+  <!-- SCREEN 02–05 · Siap memindai → arahan posisi → memindai.
+       Layar "Konfirmasi Sumber Saldo" dipindah ke SETELAH scan (terminal belum tahu siapa pelanggannya).
+       Kamera baru menyala setelah pelanggan sendiri menekan "Mulai Memindai". -->
+  <section class="screen" data-screen="scan">
+    <div class="abs amt-chip"><span data-amt>Rp450.000</span> · <span data-store>Indomaret Kasir 02</span></div>
+    <div class="abs cam-hint">Kamera mati.<br>Tap tombol di bawah untuk mulai.</div>
+    <button class="abs btn" id="pill"><span class="fill"></span><span class="txt">Mulai Memindai</span></button>
   </section>
 
-  <!-- SCREEN 03–05 · Face detection & scanning -->
-  <section class="screen" data-screen="scan">
-    <button class="abs btn" id="pill"><span class="fill"></span><span class="txt">Mulai Memindai</span></button>
+  <!-- Konfirmasi pembayaran: alur BERHENTI di sini sampai pelanggan tap. Tanpa tap, tidak ada debit. -->
+  <section class="screen" data-screen="confirm">
+    <div class="col">
+      <h2 class="rise" style="--i:0">Konfirmasi Pembayaran</h2>
+      <div class="cf-card rise" style="--i:1">
+        <div class="cf-who"><div class="cf-av">K</div><div><b>Ki*** S.</b><span>Wajah terverifikasi · Bukan Anda? Tekan "Bukan saya"</span></div></div>
+        <div class="cf-lbl">Total yang akan dibayar</div>
+        <div class="cf-amt" data-amt>Rp450.000</div>
+        <div class="cf-tags"><span class="tag2"><i></i>GoPay</span><span class="tag2">Indomaret · Kasir 02</span></div>
+      </div>
+      <div class="btn-row rise" style="--i:2">
+        <button class="ghost" id="btnNotMe">Bukan saya</button>
+        <button class="btn" id="btnConfirm">Konfirmasi Bayar</button>
+      </div>
+      <div class="fine rise" style="--i:3" id="cfTimer">Otomatis batal dalam 30 detik jika tidak ada respons</div>
+    </div>
+  </section>
+
+  <!-- PIN: wajib kalau nominal di atas Rp250.000, atau sebagai fallback. Keypad diacak setiap kali muncul. -->
+  <section class="screen" data-screen="pin">
+    <div class="col">
+      <h2 class="rise" style="--i:0">Masukkan PIN Rupa</h2>
+      <div class="pin-note rise" style="--i:1" id="pinNote">Nominal di atas Rp250.000 perlu PIN</div>
+      <div class="pin-dots rise" style="--i:2" id="pinDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="keypad rise" style="--i:3" id="keypad"></div>
+      <div class="pin-msg" id="pinMsg">🔒 Tutupi keypad dengan tangan saat memasukkan PIN · Salah 3x = transaksi dibatalkan</div>
+    </div>
+  </section>
+
+  <!-- Fallback: wajah belum dikenali → coba lagi (maks 2x) → PIN → QRIS/tunai -->
+  <section class="screen" data-screen="fail">
+    <div class="col">
+      <div class="big-ic amber rise" style="--i:0">?</div>
+      <h2 class="rise" style="--i:1" id="failTitle">Wajah belum dikenali</h2>
+      <div class="lead rise" style="--i:2" id="failLead">Pastikan wajah terlihat jelas, tanpa masker, dan pencahayaan cukup.</div>
+      <div class="btn-stack rise" style="--i:3">
+        <button class="btn" id="btnRetry">↻ Coba lagi (1 dari 2)</button>
+        <button class="ghost" id="btnPinFb">Verifikasi pakai PIN</button>
+        <button class="ghost" id="btnQrisFb">Bayar pakai QRIS / tunai</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fallback: terminal offline (WiFi dan 4G cadangan mati). Pencocokan wajah butuh server. -->
+  <section class="screen" data-screen="offline">
+    <div class="col">
+      <div class="big-ic red rise" style="--i:0"><svg width="54" height="54" viewBox="0 0 24 24" fill="#ffd34d"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <h2 class="rise" style="--i:1">Terminal sedang offline</h2>
+      <div class="lead rise" style="--i:2">Pembayaran wajah butuh koneksi untuk verifikasi yang aman.<br>WiFi dan 4G cadangan sedang tidak tersedia.</div>
+      <div class="btn-row rise" style="--i:3">
+        <button class="btn" id="btnQrisStatic" style="width:290px">QRIS Statis</button>
+        <button class="ghost" id="btnCash" style="width:290px">Bayar Tunai</button>
+      </div>
+      <div class="fine rise" style="--i:4">QRIS statis tetap bisa dipakai karena internetnya dari HP pelanggan</div>
+    </div>
   </section>
 
   <!-- SCREEN 06 · Payment authorization -->
   <section class="screen" data-screen="auth">
     <div class="abs center-x auth-title rise" style="--i:0">Mengotorisasi Pembayaran</div>
-    <div class="abs center-x auth-sub rise" style="--i:1">Rp450.000 · GoPay</div>
+    <div class="abs center-x auth-sub rise" style="--i:1"><span data-amt>Rp450.000</span> · GoPay</div>
     <div class="abs steps rise" style="--i:2">
-      <div class="step" data-s="0"><span class="si"></span>Identitas wajah terverifikasi</div>
-      <div class="step" data-s="1"><span class="si"></span>Menghubungkan ke GoPay</div>
-      <div class="step" data-s="2"><span class="si"></span>Mengonfirmasi transaksi</div>
+      <div class="step" data-s="face"><span class="si"></span>Identitas wajah terverifikasi</div>
+      <div class="step" data-s="tap"><span class="si"></span>Dikonfirmasi pelanggan</div>
+      <div class="step" data-s="pin"><span class="si"></span>PIN terverifikasi</div>
+      <div class="step" data-s="link"><span class="si"></span>Menghubungkan ke GoPay</div>
+      <div class="step" data-s="txn"><span class="si"></span>Mengonfirmasi transaksi</div>
     </div>
   </section>
 
@@ -491,7 +626,7 @@ html.m body{background:#fff;touch-action:manipulation}
     <div class="abs center-x ok-title rise" style="--i:2">Pembayaran Berhasil!</div>
     <div class="abs center-x ok-sub rise" style="--i:3">Transaksi Anda berhasil diproses.</div>
     <div class="abs ok-card rise" style="--i:4">
-      <div class="ok-total"><span>Total Pembayaran</span><b>Rp450.000</b></div>
+      <div class="ok-total"><span>Total Pembayaran</span><b data-amt>Rp450.000</b></div>
       <div class="ok-row"><span>Metode Pembayaran</span><img src="assets/gopay.webp" alt="GoPay"></div>
       <div class="ok-row"><span>No. Referensi</span><span class="v mono" data-ref></span></div>
     </div>
@@ -507,13 +642,15 @@ html.m body{background:#fff;touch-action:manipulation}
           <div class="p-store"><b>Indomaret</b><span>Kasir 02 · Struk Pembayaran</span></div>
           <span class="chip">Berhasil</span>
         </div>
-        <div class="p-total"><span>Total Pembayaran</span><b>Rp450.000</b></div>
+        <div class="p-total"><span>Total Pembayaran</span><b data-amt>Rp450.000</b></div>
         <div class="dash"></div>
         <div class="p-rows">
           <div class="p-row"><span>Tanggal</span><span class="v" data-date></span></div>
           <div class="p-row"><span>Waktu</span><span class="v" data-time></span></div>
           <div class="p-row"><span>Metode Pembayaran</span><span class="v">GoPay</span></div>
-          <div class="p-row"><span>Autentikasi</span><span class="v">Biometrik Wajah (Rupa)</span></div>
+          <div class="p-row"><span>Autentikasi</span><span class="v" data-auth>Biometrik Wajah (Rupa)</span></div>
+          <div class="p-row audit"><span>Dikonfirmasi pelanggan</span><span class="v" data-tap>Ya</span></div>
+          <div class="p-row audit"><span>Verifikasi PIN</span><span class="v" data-pin>Ya</span></div>
           <div class="p-row"><span>No. Referensi</span><span class="v mono" data-ref></span></div>
         </div>
         <div class="dash"></div>
@@ -596,6 +733,7 @@ html.m body{background:#fff;touch-action:manipulation}
 </linearGradient>
 </defs>
 </svg></div>
+  <div class="abs" id="net" role="status" title="Status jaringan terminal"><i></i><span>Online · WiFi</span></div>
   <button class="abs" id="backBtn" aria-label="Kembali"><svg width="14" height="24" viewBox="0 0 14 24" fill="none"><path d="M12 2 2 12l10 10" stroke="#3f4646" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="abs" id="toast"></div>
   <div class="abs" id="camErr" role="alert"></div>
@@ -632,6 +770,8 @@ html.m body{background:#fff;touch-action:manipulation}
   <span class="sep"></span>
   <select id="camSelect" title="Pilih kamera" hidden></select>
   <button id="btnMirror" type="button" title="Cermin (M)">⇋ Cermin: Aktif</button>
+  <button id="btnNet" type="button" title="Simulasi jaringan (N): WiFi → 4G → Offline">📶 Jaringan: WiFi</button>
+  <button data-go="fail" type="button" title="Simulasi wajah tidak dikenali (F)">Wajah gagal</button>
   <span class="tag" id="testTag" hidden>MODE UJI · foto dummy · H = sembunyikan wajah</span>
 </nav>
 
@@ -738,8 +878,21 @@ function restoreRig(){
 }
 
 /* ---- transaction data ---- */
+// nominal bisa diatur lewat URL untuk demo: ?nominal=150000 (tanpa PIN) · default Rp450.000 (perlu PIN)
+const AMOUNT = Math.max(1000, parseInt(new URLSearchParams(location.search).get('nominal'), 10) || 450000);
+const PIN_LIMIT = 250000;                     // di atas ini wajib PIN (faktor kedua tanpa HP)
+const MAX_RETRY = 2;                          // coba scan ulang maksimal 2x sebelum fallback lain
+const SCAN_TIMEOUT = 30000;                   // wajah tidak kunjung lolos → layar "Wajah belum dikenali"
+const CONFIRM_TIMEOUT = 30;                   // detik; tanpa tap pelanggan → transaksi batal
+const fmtRp = n => 'Rp' + n.toLocaleString('id-ID');
+const needPin = () => AMOUNT > PIN_LIMIT;
+$$('[data-amt]').forEach(n => n.textContent = fmtRp(AMOUNT));
+// status transaksi untuk jejak audit di struk
+const tx = { tries: 0, tapAt: null, pinUsed: false, viaPin: false };
+const clock = d => d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
 let REF = '';
 function newTxn(){
+  Object.assign(tx, { tries: 0, tapAt: null, pinUsed: false, viaPin: false });
   const d = new Date();
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: '2-digit', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '');
   const rnd = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -826,8 +979,8 @@ function camFail(msg){
 
 /* ---- tracking state ---- */
 const trk = {
-  active: false, face: null, count: 0, goodSince: 0, badSince: 0, last: 0, sv: null, cs: { x: 0, y: 0, s: 1 },
-  reset(){ this.face = null; this.count = 0; this.goodSince = 0; this.badSince = performance.now(); this.sv = null; this.cs = { x: 0, y: 0, s: 1 }; this.last = 0; },
+  active: false, face: null, count: 0, two: false, hint: 'none', shown: null, goodSince: 0, badSince: 0, last: 0, sv: null, cs: { x: 0, y: 0, s: 1 },
+  reset(){ this.face = null; this.count = 0; this.two = false; this.hint = 'none'; this.shown = null; this.goodSince = 0; this.badSince = performance.now(); this.sv = null; this.cs = { x: 0, y: 0, s: 1 }; this.last = 0; },
   goodFor(){ return this.goodSince ? performance.now() - this.goodSince : 0; },
   lost(){ return !!this.badSince && performance.now() - this.badSince > 250; }   // toleransi 250 ms
 };
@@ -836,6 +989,36 @@ const inPos = (f, tol) => f && Math.abs(f.box.cx - L.hc.x) < tol.c * L.k && Math
   && f.box.w > tol.min * L.k && f.box.w < tol.max * L.k && Math.abs(f.yaw) < tol.yaw;
 const STRICT = { c: 85, min: 150, max: 380, yaw: 0.28 };   // untuk mulai memindai (px pada hexagon 346 px)
 const LOOSE = { c: 140, min: 110, max: 460, yaw: 0.45 };   // selama memindai (histeresis)
+const NEAR_FRAC = 0.6;    // wajah lain dianggap "dekat" kalau lebarnya ≥ 60% wajah utama…
+const NEAR_MIN = 100;     // …dan minimal 100 px (skala hexagon). Di bawah itu = orang jauh, diabaikan.
+// arahan spesifik (menggantikan "Posisikan wajah Anda" yang umum)
+function hintFor(f){
+  const k = L.k;
+  if (f.box.w < STRICT.min * k) return 'far';
+  if (f.box.w > STRICT.max * k) return 'near';
+  if (Math.abs(f.box.cx - L.hc.x) > STRICT.c * k || Math.abs(f.box.cy - L.hc.y) > STRICT.c * k) return 'center';
+  if (Math.abs(f.yaw) > STRICT.yaw) return 'turn';
+  return '';
+}
+const HINTS = {
+  none: ['Posisikan wajah Anda', false],
+  two: ['⚠ Pastikan hanya satu orang di depan kamera', true],
+  far: ['↑ Mendekat sedikit', true],
+  near: ['↓ Mundur sedikit', true],
+  center: ['Geser wajah ke tengah', true],
+  turn: ['Lihat lurus ke layar', true],
+  '': ['Tahan posisi', false]
+};
+function guide(){
+  const h = trk.hint ?? 'none';
+  if (h === trk.shown) return;
+  trk.shown = h;
+  const [txt, warn] = HINTS[h];
+  setPill(`<span>${txt}</span>`);
+  el.pill.classList.toggle('warn', warn);
+  stage.classList.toggle('warn', h === 'two');
+}
+function clearGuide(){ trk.shown = null; el.pill.classList.remove('warn'); stage.classList.remove('warn'); }
 
 /* video tajam (#camPerson) diposisikan sesuai fitVideo(): cover, atau pita "contain" kalau orientasi beda jauh */
 const personVid = camVideos[1];
@@ -855,9 +1038,15 @@ const tracker = new FaceTracker(personVid, (faces, vw, vh) => {
   const rect = layoutVideo(vw, vh);
   if (!trk.active) return;
   const now = performance.now(), dt = trk.last ? Math.min(100, now - trk.last) : 16; trk.last = now;
-  const { count, face } = analyzeFaces(faces, makeMapper(rect, L.cam, mirrored));
-  trk.count = count; trk.face = face;
-  const one = count === 1;
+  const { count, face, widths } = analyzeFaces(faces, makeMapper(rect, L.cam, mirrored));
+  // Wajah kecil (orang antre/lewat jauh di belakang) diabaikan. Yang ditolak hanya wajah kedua yang
+  // ukurannya mendekati wajah utama, artinya sama-sama berdiri dekat kamera.
+  const ws = widths.map(w => w * rect.w).sort((a, b) => b - a);
+  const nearMin = Math.max(ws[0] * NEAR_FRAC, NEAR_MIN * L.k);
+  const twoNear = ws.length > 1 && ws[1] >= nearMin;
+  trk.count = count; trk.face = face; trk.two = twoNear;
+  trk.hint = !face ? 'none' : twoNear ? 'two' : hintFor(face);
+  const one = !!face && !twoNear;
   if (one && inPos(face, STRICT)){ if (!trk.goodSince) trk.goodSince = now; } else trk.goodSince = 0;
   if (one && inPos(face, LOOSE)) trk.badSince = 0; else if (!trk.badSince) trk.badSince = now;
   renderRig(face, dt);
@@ -906,7 +1095,7 @@ function abortScan(){
 }
 
 /* ---- screen navigation ---- */
-const order = ['method', 'source', 'scan', 'auth', 'success', 'receipt'];
+const order = ['method', 'scan', 'confirm', 'pin', 'auth', 'success', 'receipt', 'fail', 'offline'];
 let cur = 'method';
 function show(name){
   const prev = $(`.screen[data-screen="${cur}"]`), next = $(`.screen[data-screen="${name}"]`);
@@ -916,37 +1105,36 @@ function show(name){
   next.classList.add('is-active');
   cur = name;
   stage.dataset.bg = name === 'method' ? 'grad' : 'blobs';
-  el.back.classList.toggle('show', name === 'source' || name === 'scan');
+  el.back.classList.toggle('show', name === 'scan');
   const key = name === 'scan' && camOn ? 'cam' : name;
   $$('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === key));
 }
 let camOn = false;
 async function go(name, opts = {}){
-  const id = ++run; killAll(); camOn = false; clearTimeout(autoT);
+  // tanpa koneksi, pembayaran wajah tidak bisa diverifikasi → langsung ke layar offline
+  if (NET === 'off' && ['scan', 'cam', 'confirm', 'pin', 'auth', 'fail'].includes(name)) name = 'offline';
+  const id = ++run; killAll(); camOn = false; clearTimeout(autoT); clearInterval(cfT); clearGuide();
   const alive = () => id === run;
   const from = cur;
   trk.active = false; tracker.stop(); hideCamErr();
   if (name !== 'cam' && name !== 'auth') camera.stop();   // kamera hanya menyala selama pemindaian
-  if (!['method', 'source', 'scan'].includes(name)) tw(el.logo, { opacity: 1, transform: 'none' }, 400, EO);
+  if (!['method', 'scan'].includes(name)) tw(el.logo, { opacity: 1, transform: 'none' }, 400, EO);
   switch (name){
     case 'method': {
       RIG.off(); resetMethod();
       if (from !== 'method') tw(el.logo, { opacity: 0, transform: 'translateY(-8px)' }, 300, EO);
       show('method'); break;
     }
-    case 'source': {
-      RIG.off(); show('source');
+    case 'scan': {
+      show('scan');
       if (opts.flyFrom){
+        // logo kartu Rupa "terbang" ke header (animasi yang dulu ada di layar sumber saldo)
         const a = opts.flyFrom.getBoundingClientRect(), b = el.logo.getBoundingClientRect();
         const dx = (a.left + a.width / 2 - (b.left + b.width / 2)) / S, dy = (a.top + a.height / 2 - (b.top + b.height / 2)) / S, sc = a.width / b.width;
         set(el.logo, { opacity: 1, transform: `translate(${dx}px,${dy}px) scale(${sc})` });
         opts.flyFrom.style.visibility = 'hidden';
         tw(el.logo, { transform: 'none' }, 720, ES);
-      } else tw(el.logo, { opacity: 1, transform: 'none' }, 420, EO);
-      break;
-    }
-    case 'scan': {
-      show('scan'); tw(el.logo, { opacity: 1, transform: 'none' }, 300);
+      } else tw(el.logo, { opacity: 1, transform: 'none' }, 300);
       setPill('Mulai Memindai', true); set(el.pillFill, { width: '0%' }); el.pill.disabled = true;
       RIG.off();
       set(el.pill, { opacity: 0, transform: 'translateY(14px)' });
@@ -971,7 +1159,7 @@ async function go(name, opts = {}){
       if (cur !== 'scan'){ show('scan'); RIG.ready(); set(el.pill, { opacity: 1, transform: 'none' }); tw(el.logo, { opacity: 1, transform: 'none' }, 200); }
       camOn = true; show('scan');
       el.pill.disabled = true;
-      setPill('<span>Posisikan wajah Anda</span>');
+      setPill('<span>Menyalakan kamera</span>');
       set(el.pillFill, { width: '0%' });
       // buka kamera asli + muat model lokal (paralel)
       try { await Promise.all([camera.start(), loadFaceModel()]); }
@@ -988,14 +1176,18 @@ async function go(name, opts = {}){
       // brackets mengikuti wajah asli (renderRig); status berjalan sesuai kondisi nyata
       trk.reset(); trk.active = true; tracker.start();
       const ok = () => alive() && !trk.lost();
+      const t0 = performance.now(), timedOut = () => performance.now() - t0 > SCAN_TIMEOUT;
       for (;;){
-        // 1) Posisikan wajah: tunggu satu wajah di dalam hexagon, menghadap lurus, stabil 450 ms
-        await until(() => !alive() || trk.goodFor() >= 450);
+        // 1) Arahan posisi: tunggu satu wajah dekat di dalam hexagon, menghadap lurus, stabil 450 ms.
+        //    Pesan pill mengikuti masalahnya (terlalu jauh/dekat, dua wajah, menoleh).
+        await until(() => { if (!alive() || timedOut()) return true; guide(); return trk.goodFor() >= 450; });
         if (!alive()) return;
+        if (timedOut()){ go('fail', { reason: 'timeout', chained: true }); return; }
+        clearGuide();
         // 2) Wajah terdeteksi
         setPill('<span>Wajah terdeteksi</span>');
         await holdWhile(550, ok); if (!alive()) return;
-        if (!ok()){ setPill('<span>Posisikan wajah Anda</span>'); continue; }
+        if (!ok()) continue;
         // 3) Memindai — berhenti & mundur kalau wajah hilang / keluar posisi
         setPill('<span class="ell">Memindai</span>');
         tw(el.pillFill, { width: '100%' }, 2600, 'linear');
@@ -1005,7 +1197,7 @@ async function go(name, opts = {}){
         if (ok()) await whileOk(tw(el.mesh, { strokeDashoffset: 0 }, 1150, ES), ok);
         if (ok()) await holdWhile(200, ok);
         if (!alive()) return;
-        if (!ok()){ abortScan(); setPill('<span>Posisikan wajah Anda</span>'); await holdWhile(400, alive); if (!alive()) return; continue; }
+        if (!ok()){ abortScan(); trk.shown = null; guide(); await holdWhile(400, alive); if (!alive()) return; continue; }
         break;
       }
       // verified (deteksi selesai; pencocokan identitas masih simulasi)
@@ -1013,32 +1205,69 @@ async function go(name, opts = {}){
       el.hexMain.animate([{ filter: 'drop-shadow(0 0 0 rgba(92,188,184,0))' }, { filter: 'drop-shadow(0 0 14px rgba(92,188,184,1))' }, { filter: 'drop-shadow(0 0 0 rgba(92,188,184,0))' }], { duration: 900, easing: ES });
       setPill('<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10.5 8 14.5 16 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wajah Terverifikasi</span>');
       await sleep(850); if (!alive()) return;
-      go('auth', { chained: true });
+      // sumber saldo baru bisa ditampilkan sekarang, karena wajah sudah dikenali
+      go('confirm', { chained: true });
+      break;
+    }
+    case 'confirm': {
+      // alur BERHENTI di sini: tanpa tap pelanggan tidak ada debit
+      if (opts.chained) await collapseRig(alive); else { RIG.off(); camera.stop(); }
+      if (!alive()) return;
+      show('confirm');
+      let left = CONFIRM_TIMEOUT;
+      const tick = () => { $('#cfTimer').textContent = `Otomatis batal dalam ${left} detik jika tidak ada respons`; };
+      tick();
+      cfT = setInterval(() => {
+        if (!alive()){ clearInterval(cfT); return; }
+        left--; tick();
+        if (left <= 0){ clearInterval(cfT); cancelTxn('Tidak ada konfirmasi. Transaksi dibatalkan otomatis.'); }
+      }, 1000);
+      break;
+    }
+    case 'pin': {
+      RIG.off(); camera.stop();
+      pin.reason = opts.reason || (tx.viaPin ? 'fallback' : 'amount');
+      $('#pinNote').textContent = pin.reason === 'fallback' ? 'Verifikasi tanpa wajah: masukkan PIN Rupa Anda' : `Nominal di atas ${fmtRp(PIN_LIMIT)} perlu PIN`;
+      pin.reset(true);
+      show('pin');
+      break;
+    }
+    case 'fail': {
+      // fallback: coba lagi (maks 2x) → PIN → QRIS/tunai
+      if (opts.chained) await collapseRig(alive); else { RIG.off(); camera.stop(); }
+      if (!alive()) return;
+      const notMe = opts.reason === 'notme';
+      $('#failTitle').textContent = notMe ? 'Transaksi tidak diteruskan' : 'Wajah belum dikenali';
+      $('#failLead').textContent = notMe ? 'Wajah yang terbaca bukan Anda. Pindai ulang, atau pilih cara bayar lain.' : 'Pastikan wajah terlihat jelas, tanpa masker, dan pencahayaan cukup.';
+      const retry = $('#btnRetry');
+      retry.hidden = tx.tries >= MAX_RETRY;
+      retry.textContent = `↻ Coba lagi (${tx.tries + 1} dari ${MAX_RETRY})`;
+      show('fail');
+      break;
+    }
+    case 'offline': {
+      RIG.off(); camera.stop();
+      show('offline');
       break;
     }
     case 'auth': {
-      if (!opts.chained){ RIG.verified(); show('scan'); }
-      camOn = false;
-      el.steps.forEach(s => s.className = 'step');
-      // rig collapses into an authorization loader
-      stage.classList.remove('scan-idle', 'scanning');
-      tw(el.scan, { opacity: 0 }, 250);
-      tw(el.dots, { opacity: 0, transform: 'scale(.4)' }, 300, EO);
-      tw(el.mesh, { opacity: 0 }, 300);
-      tw(el.corners, { opacity: 0, transform: 'scale(1.12)' }, 450, EO);
-      tw(el.camBg, { opacity: 0, transform: 'scale(1.04)' }, 600, ES, 100);
-      tw(el.person, { opacity: 0, transform: 'translateY(10px) scale(.98)' }, 550, ES, 80);
+      // pelanggan sudah tap (dan PIN kalau perlu) → baru bank/e-wallet mendebit
+      RIG.off(); camera.stop();
+      set(el.hex, { opacity: 0, transform: `${LIFT()} rotate(60deg) scale(.5)` }); el.hexMain.style.strokeDashoffset = 0;
+      if (!tx.tapAt) tx.tapAt = new Date();   // masuk lewat nav prototype
+      const stepEl = k => $(`.step[data-s="${k}"]`);
+      el.steps.forEach(s => { s.className = 'step'; s.style.display = ''; });
+      stepEl('pin').style.display = tx.pinUsed ? '' : 'none';
+      stepEl('face').style.display = tx.viaPin ? 'none' : '';
       show('auth');
-      stage.classList.remove('cam');
-      await tw(el.hex, { transform: `${LIFT()} rotate(60deg) scale(.5)` }, 750, ES, 120);
-      if (!alive()) return;
-      camera.stop();   // feed sudah memudar → matikan kamera
       stage.classList.add('tracing');
-      const step = async (i, ms) => { el.steps[i].classList.add('on'); await sleep(ms); el.steps[i].classList.remove('on'); el.steps[i].classList.add('done'); };
-      el.steps[0].classList.add('done');
-      await sleep(300); if (!alive()) return;
-      await step(1, 950); if (!alive()) return;
-      await step(2, 900); if (!alive()) return;
+      await tw(el.hex, { opacity: 1 }, 420, EO);
+      if (!alive()) return;
+      const step = async (k, ms) => { const n = stepEl(k); n.classList.add('on'); await sleep(ms); n.classList.remove('on'); n.classList.add('done'); };
+      for (const k of ['face', 'tap', 'pin']){ if (stepEl(k).style.display !== 'none'){ stepEl(k).classList.add('done'); await sleep(160); if (!alive()) return; } }
+      await sleep(200); if (!alive()) return;
+      await step('link', 950); if (!alive()) return;
+      await step('txn', 900); if (!alive()) return;
       await sleep(250); if (!alive()) return;
       go('success', { chained: true });
       break;
@@ -1046,6 +1275,7 @@ async function go(name, opts = {}){
     case 'success': {
       if (!opts.chained){ RIG.off(); set(el.hex, { opacity: 1, transform: `${LIFT()} rotate(60deg) scale(.5)` }); el.hexMain.style.strokeDashoffset = 0; }
       stage.classList.remove('tracing', 'locked');
+      fillAudit();
       // hexagon dissolves into the success disc, check draws, two ripples
       tw(el.hex, { opacity: 0, transform: `${LIFT()} rotate(90deg) scale(.42)` }, 380, ES);
       show('success');
@@ -1065,7 +1295,89 @@ async function go(name, opts = {}){
     }
   }
 }
-let autoT;
+let autoT, cfT;
+
+/* rig + kamera memudar (setelah scan selesai / gagal) lalu kamera dimatikan */
+async function collapseRig(alive){
+  stage.classList.remove('scan-idle', 'scanning', 'warn');
+  tw(el.scan, { opacity: 0 }, 250);
+  tw(el.dots, { opacity: 0, transform: 'scale(.4)' }, 300, EO);
+  tw(el.mesh, { opacity: 0 }, 300);
+  tw(el.corners, { opacity: 0, transform: 'scale(1.12)' }, 450, EO);
+  tw(el.hex, { opacity: 0, transform: 'translateY(0px) rotate(90deg) scale(.8)' }, 500, ES);
+  tw(el.camBg, { opacity: 0, transform: 'scale(1.04)' }, 600, ES, 100);
+  await tw(el.person, { opacity: 0, transform: 'translateY(10px) scale(.98)' }, 550, ES, 80);
+  if (!alive()) return;
+  stage.classList.remove('cam', 'locked');
+  camera.stop();
+  RIG.off();
+}
+function cancelTxn(msg){ toast(msg); newTxn(); go('method'); }
+function fillAudit(){
+  const at = tx.tapAt || new Date();
+  $$('[data-tap]').forEach(n => n.textContent = `Ya · ${clock(at)}`);
+  $$('[data-pin]').forEach(n => n.textContent = tx.pinUsed ? 'Ya' : `Tidak (≤ ${fmtRp(PIN_LIMIT)})`);
+  $$('[data-auth]').forEach(n => n.textContent = tx.viaPin ? 'PIN Rupa (fallback)' : 'Biometrik Wajah (Rupa)');
+}
+
+/* ---- PIN dengan keypad acak ---- */
+const pin = {
+  val: '', wrong: 0, reason: 'amount', busy: false,
+  reset(full){
+    this.val = ''; this.busy = false; if (full) this.wrong = 0;
+    this.dots(); this.msg();
+    // urutan angka diacak setiap kali layar PIN muncul supaya pola jari tidak bisa diintip antrean
+    const d = [...'0123456789'];
+    for (let i = d.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    const keys = [...d.slice(0, 9), 'Batal', d[9], 'Hapus'];
+    $('#keypad').replaceChildren(...keys.map(k => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'key' + (k.length > 1 ? ' fn' : ''); b.dataset.k = k;
+      b.textContent = k === 'Hapus' ? '⌫ Hapus' : k;
+      return b;
+    }));
+  },
+  dots(){ $$('#pinDots i').forEach((i, n) => i.classList.toggle('on', n < this.val.length)); },
+  msg(t, err){ const m = $('#pinMsg'); m.textContent = t || `🔒 Tutupi keypad dengan tangan saat memasukkan PIN · Salah 3x = transaksi dibatalkan`; m.classList.toggle('err', !!err); }
+};
+$('#keypad').addEventListener('click', async e => {
+  const b = e.target.closest('.key'); if (!b || pin.busy) return;
+  const k = b.dataset.k;
+  if (k === 'Batal'){ cancelTxn('Transaksi dibatalkan oleh pelanggan.'); return; }
+  if (k === 'Hapus'){ pin.val = pin.val.slice(0, -1); pin.dots(); return; }
+  if (pin.val.length >= 6) return;
+  pin.val += k; pin.dots();
+  if (pin.val.length < 6) return;
+  // simulasi cek PIN ke server: PIN apa pun diterima, kecuali 000000 (untuk demo "PIN salah")
+  const id = run; pin.busy = true; pin.msg('Memeriksa PIN…');
+  await new Promise(r => setTimeout(r, 650)); if (id !== run) return;
+  if (pin.val === '000000'){
+    pin.wrong++;
+    if (pin.wrong >= 3){ cancelTxn('PIN salah 3x. Transaksi dibatalkan.'); return; }
+    const dots = $('#pinDots'); dots.classList.remove('err'); void dots.offsetWidth; dots.classList.add('err');
+    pin.val = ''; pin.busy = false; pin.dots();
+    pin.msg(`PIN salah. Sisa ${3 - pin.wrong} kesempatan.`, true);
+    return;
+  }
+  tx.pinUsed = true;
+  if (!tx.tapAt) tx.tapAt = new Date();   // fallback PIN: memasukkan PIN = konfirmasi pelanggan
+  go('auth');
+});
+
+/* ---- indikator jaringan (hijau WiFi, kuning 4G cadangan, merah offline) ---- */
+const NET_LABEL = { wifi: 'Online · WiFi', cell: 'Online · 4G cadangan', off: 'Offline' };
+let NET = navigator.onLine === false ? 'off' : 'wifi';
+function setNet(state){
+  const prev = NET; NET = state;
+  const n = $('#net'); n.className = 'abs' + (state === 'wifi' ? '' : ' ' + state);
+  n.querySelector('span').textContent = NET_LABEL[state];
+  $('#btnNet').textContent = `📶 Jaringan: ${{ wifi: 'WiFi', cell: '4G', off: 'Offline' }[state]}`;
+  if (state === 'off' && (camOn || ['scan', 'confirm', 'pin', 'auth', 'fail'].includes(cur))) go('offline');
+  else if (state !== 'off' && prev === 'off' && cur === 'offline'){ toast('Koneksi kembali. Silakan ulangi pembayaran.'); go('method'); }
+  else if (state === 'cell' && prev === 'wifi') toast('WiFi terputus. Terminal pindah otomatis ke 4G cadangan.');
+}
+addEventListener('offline', () => setNet('off'));
+addEventListener('online', () => setNet('wifi'));
 
 /* ---- pill label crossfade ---- */
 function setPill(html, instant){
@@ -1089,7 +1401,7 @@ function resetMethod(){ $$('.pay').forEach(p => p.classList.remove('sel')); $('#
 $('#payRupa').addEventListener('click', e => {
   const p = e.currentTarget; if (p.classList.contains('sel')) return;
   $('#payQris').classList.remove('sel'); p.classList.add('sel');
-  setTimeout(() => go('source', { flyFrom: $('#cardLogo') }), 320);
+  setTimeout(() => go('scan', { flyFrom: $('#cardLogo') }), 320);
 });
 $('#payQris').addEventListener('click', e => {
   $('#payRupa').classList.remove('sel'); e.currentTarget.classList.add('sel');
@@ -1100,10 +1412,20 @@ let toastT;
 function toast(msg){ el.toast.textContent = msg; el.toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.toast.classList.remove('show'), 2400); }
 
 /* ---- S2 / scan / success ---- */
-$('#btnNext').addEventListener('click', e => pressThen(e.currentTarget, () => go('scan')));
+$('#btnConfirm').addEventListener('click', e => pressThen(e.currentTarget, () => {
+  tx.tapAt = new Date();                     // dicatat di struk sebagai bukti pelanggan sendiri yang konfirmasi
+  if (needPin()) go('pin', { reason: 'amount' }); else go('auth');
+}));
+$('#btnNotMe').addEventListener('click', () => go('fail', { reason: 'notme' }));
+$('#btnRetry').addEventListener('click', e => pressThen(e.currentTarget, () => { tx.tries++; go('cam'); }));
+$('#btnPinFb').addEventListener('click', () => { tx.viaPin = true; go('pin', { reason: 'fallback' }); });
+$('#btnQrisFb').addEventListener('click', () => cancelTxn('Silakan bayar pakai QRIS atau tunai di kasir.'));
+$('#btnQrisStatic').addEventListener('click', e => pressThen(e.currentTarget, () => cancelTxn('Tunjukkan QRIS statis merchant. Pelanggan scan pakai HP-nya sendiri.')));
+$('#btnCash').addEventListener('click', () => cancelTxn('Silakan terima pembayaran tunai di kasir.'));
+$('#btnNet').addEventListener('click', () => setNet({ wifi: 'cell', cell: 'off', off: 'wifi' }[NET]));
 el.pill.addEventListener('click', () => { if (!camOn) pressThen(el.pill, () => go('cam')); });
 $('#btnReceipt').addEventListener('click', e => pressThen(e.currentTarget, () => go('receipt')));
-el.back.addEventListener('click', () => { if (cur === 'source') go('method'); else if (cur === 'scan') go(camOn ? 'scan' : 'source'); });
+el.back.addEventListener('click', () => { if (cur === 'scan') go(camOn ? 'scan' : 'method'); });
 
 /* ---- receipt + email ---- */
 const form = $('#mailForm'), input = $('#email'), field = $('#field'), sendBtn = $('#btnSend'), sentPane = $('#sentPane');
@@ -1144,9 +1466,9 @@ $('#nav').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   el.outro.classList.remove('show');
   if (b.dataset.go === 'reset'){ newTxn(); go('method'); return; }
-  go(b.dataset.go);
+  go(b.dataset.go, b.dataset.go === 'fail' ? { reason: 'timeout' } : {});
 });
-const navSeq = ['method', 'source', 'scan', 'cam', 'auth', 'success', 'receipt'];
+const navSeq = ['method', 'scan', 'cam', 'confirm', 'pin', 'auth', 'success', 'receipt'];
 addEventListener('keydown', e => {
   if (e.target === input) return;
   if (e.target === camSelect) return;
@@ -1156,10 +1478,13 @@ addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') setMirror(!mirrored);
   if (e.key === 'ArrowLeft' && i > 0) go(navSeq[i - 1]);
   if (e.key === 'r' || e.key === 'R'){ newTxn(); go('method'); }
+  if (e.key === 'n' || e.key === 'N') $('#btnNet').click();
+  if (e.key === 'f' || e.key === 'F') go('fail', { reason: 'timeout' });
 });
 
 [stage, frame, document.querySelector('.viewport')].forEach(n => n.addEventListener('scroll', () => { n.scrollTop = 0; n.scrollLeft = 0; }));
 rigReady = true; placeRig();
+setNet(NET);
 RIG.off(); go('method');
 // muat model wajah lokal di belakang layar supaya pemindaian langsung siap
 setTimeout(() => loadFaceModel().catch(() => {}), 600);
