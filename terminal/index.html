@@ -50,6 +50,8 @@ img{display:block;-webkit-user-drag:none}
 /* feed kamera asli: dua <video> dari stream yang sama (latar blur + wajah tajam) */
 .camv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:transparent}
 .stage.mirror .camv{transform:scaleX(-1)}
+/* video landscape di layout portrait (HP dimiringkan): tepi atas/bawah pita dibuat lembut */
+.camv.band{-webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent)}
 .blob{border-radius:50%;pointer-events:none;opacity:0;transition:opacity 800ms var(--es)}
 #blobA{left:-511px;top:237px;width:1101px;height:1101px;background:radial-gradient(circle,rgba(92,188,184,.95) 0%,rgba(92,188,184,.55) 28%,rgba(92,188,184,0) 62%);animation:driftA 18s ease-in-out infinite}
 #blobB{left:900px;top:-334px;width:760px;height:760px;background:radial-gradient(circle,rgba(92,188,184,.95) 0%,rgba(92,188,184,.5) 28%,rgba(92,188,184,0) 62%);animation:driftB 22s ease-in-out infinite}
@@ -80,7 +82,7 @@ img{display:block;-webkit-user-drag:none}
 .scan-loop::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:var(--teal-dd);box-shadow:0 0 12px rgba(92,188,184,.9)}
 .stage.cam .scan-loop::after{background:#bff3f0;box-shadow:0 0 14px 2px rgba(92,188,184,.95)}
 .stage.scan-idle .scan-loop{animation:sweep 2.8s var(--es) infinite alternate}
-@keyframes sweep{from{transform:translateY(0)}to{transform:translateY(309px)}}
+@keyframes sweep{from{transform:translateY(0)}to{transform:translateY(var(--sweep,309px))}}
 .dot{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(92,188,184,.35),0 0 14px rgba(92,188,184,.9);opacity:0;transform:scale(0);transition:background 400ms,box-shadow 400ms}
 .stage.locked .dot{background:#e9fffd;box-shadow:0 0 0 5px rgba(92,188,184,.55),0 0 18px rgba(92,188,184,1)}
 #mesh{left:560px;top:325px;width:171px;height:235px;overflow:visible}
@@ -101,7 +103,7 @@ img{display:block;-webkit-user-drag:none}
 
 /* buttons */
 .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;border-radius:20px;background:linear-gradient(180deg,#66c5c1 0%,#56b5b1 100%);color:#fff;font-weight:600;letter-spacing:.1px;box-shadow:0 12px 26px -8px rgba(64,137,134,.65),inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.22);transition:transform var(--t-btn) var(--eo),box-shadow var(--t-btn) var(--eo),filter var(--t-btn)}
-.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+@media (hover:hover){.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}}
 .btn:active,.btn.press{transform:scale(.97);filter:brightness(.96);box-shadow:0 5px 12px -6px rgba(64,137,134,.7),inset 0 1px 0 rgba(255,255,255,.4)}
 .btn[disabled]{pointer-events:none}
 .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:ripple 600ms var(--eo) forwards;pointer-events:none}
@@ -128,8 +130,13 @@ img{display:block;-webkit-user-drag:none}
 .pay .back{position:absolute;inset:0;border-radius:20px;background:#fdc72f;opacity:0;transform:rotate(0) translate(0,0);transition:opacity 200ms var(--eo),transform 280ms var(--eo);filter:blur(.6px)}
 .pay .face{position:absolute;inset:0;border-radius:20px;border:1px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(140deg,#fdc72f,#fff 70%) border-box;box-shadow:0 8px 18px -4px rgba(0,0,0,.16),inset 0 0 22px rgba(0,0,0,.07)}
 .pay .lbl{position:absolute;left:0;right:0;text-align:center;color:var(--grey);font-weight:600;font-size:18px;line-height:21px}
-.pay:hover,.pay.sel{transform:scale(1.1)}
-.pay:hover .back,.pay.sel .back{opacity:1;transform:rotate(-9deg) translate(10px,-12px)}
+.pay.sel{transform:scale(1.1)}
+.pay.sel .back{opacity:1;transform:rotate(-9deg) translate(10px,-12px)}
+/* hover hanya di perangkat ber-mouse (di HP efek hover "nyangkut" setelah disentuh) */
+@media (hover:hover){
+  .pay:hover{transform:scale(1.1)}
+  .pay:hover .back{opacity:1;transform:rotate(-9deg) translate(10px,-12px)}
+}
 .pay:active{transform:scale(1.05)}
 .pay.sel .face{box-shadow:0 14px 28px -8px rgba(0,0,0,.2),inset 0 0 22px rgba(0,0,0,.05),0 0 0 3px rgba(92,188,184,.0)}
 #payQris{left:402px}
@@ -264,6 +271,99 @@ img{display:block;-webkit-user-drag:none}
 .nav select{font:12px Inter,system-ui,sans-serif;max-width:230px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:#4d5a59;outline:none;cursor:pointer}
 .nav select:hover{background:#fff}
 .nav .tag{font-size:11px;color:#a05a00;background:#fff3dc;padding:5px 8px;border-radius:8px;white-space:nowrap}
+
+/* =====================================================================
+   LAYOUT HP (html.m) — portrait 430 × var(--H), H 760–1000, diskalakan JS.
+   Dipakai juga saat HP dimiringkan. Animasi & timing sama dengan terminal;
+   posisi rig (hexagon, bracket, garis scan, mesh, dot, ikon sukses) diatur placeRig().
+   ===================================================================== */
+html.m body{background:#fff;touch-action:manipulation}
+.m .viewport{padding-bottom:48px}
+.m .frame{width:auto;height:auto;padding:0;border-radius:0;background:none;box-shadow:none}
+.m .stage{width:430px;height:var(--H);border-radius:0}
+.m #camPerson{-webkit-mask-image:radial-gradient(ellipse 330px 400px at 275px calc(var(--hc) + 77px),#000 55%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(ellipse 330px 400px at 275px calc(var(--hc) + 77px),#000 55%,rgba(0,0,0,0) 100%)}
+.m #hdrLogo{left:193px;top:26px;width:44px;height:38px}
+.m #backBtn{left:18px;top:22px;width:44px;height:44px}
+
+/* S1 metode bayar */
+.m [data-screen="method"]{--t:calc(var(--H) / 2 - 205px)}
+.m .s1-label{top:var(--t);font-size:24px}
+.m .s1-amount{top:calc(var(--t) + 36px);font-size:54px}
+.m .s1-line{left:65px;width:300px;top:calc(var(--t) + 116px)}
+.m .s1-q{top:calc(var(--t) + 152px);font-size:20px}
+.m .pay{top:calc(var(--t) + 222px);width:160px;height:132px}
+.m #payQris{left:40px}
+.m #payRupa{left:230px}
+.m #payQris img{left:24px;top:24px;width:112px}
+.m #payRupa .logo{left:51px;top:20px}
+.m .pay .lbl{font-size:16px;line-height:19px}
+.m #payQris .lbl{top:94px!important}
+.m #payRupa .lbl{top:82px!important}
+.m .badge{left:134px;top:-16px}
+
+/* S2 sumber saldo */
+.m .s2-title{top:calc(var(--H) * .24);font-size:26px}
+.m .s2-logo{left:45px;top:calc(var(--H) * .24 + 66px);width:340px;height:74px}
+.m .s2-note{left:30px;right:30px;top:calc(var(--H) * .24 + 166px);font-size:17px;line-height:1.45}
+.m #btnNext{left:30px;top:calc(var(--H) - 124px);width:370px;height:64px;font-size:22px}
+
+/* S3 pindai */
+.m #pill{left:90px;top:calc(var(--H) - 96px)}
+
+/* otorisasi */
+.m .auth-title{top:calc(var(--hc) + 6px);font-size:28px}
+.m .auth-sub{top:calc(var(--hc) + 50px);font-size:18px}
+.m .steps{left:92px;width:270px;top:calc(var(--hc) + 100px);gap:14px}
+.m .step{font-size:17px;gap:12px}
+
+/* sukses */
+.m .ok-title{top:calc(var(--hc) - 34px);font-size:32px}
+.m .ok-sub{top:calc(var(--hc) + 12px);font-size:17px}
+.m .ok-card{left:24px;width:382px;top:calc(var(--hc) + 56px);padding:18px 22px}
+.m .ok-total{padding-bottom:12px}
+.m .ok-total span,.m .ok-row{font-size:15px}
+.m .ok-total b{font-size:30px}
+.m #btnReceipt{left:40px;width:350px;height:58px;font-size:19px;top:calc(var(--H) - 112px)}
+.m .auto{left:140px;width:150px;top:calc(var(--H) - 38px)}
+
+/* struk + email: ditumpuk atas-bawah */
+.m [data-screen="receipt"]{--rt:max(80px,calc((var(--H) - 660px) / 2))}
+.m .paper-wrap{left:20px;top:var(--rt);width:390px;height:344px}
+.m .paper{padding:20px 22px 0}
+.m .p-store b{font-size:20px}
+.m .p-store span{font-size:13px}
+.m .chip{font-size:12px;padding:5px 10px}
+.m .p-total{margin-top:12px}
+.m .p-total span{font-size:13px}
+.m .p-total b{font-size:30px}
+.m .dash{margin:12px -4px}
+.m .p-rows{gap:7px}
+.m .p-row{font-size:13.5px}
+.m .p-foot{font-size:11.5px}
+.m .p-foot svg{width:26px;height:22px}
+.m .r-col{left:20px;top:calc(var(--rt) + 356px);width:390px}
+.m .r-col > .rise:first-child{display:none}
+.m .mail-card{margin-top:0;height:244px}
+.m .mail-pane{padding:18px 20px}
+.m .m-lbl{font-size:16px}
+.m .field{margin-top:10px}
+.m .field svg{left:16px;top:15px}
+.m #email{height:52px;font-size:17px;padding-left:50px}
+.m .helper{height:16px;margin-top:5px;font-size:12px}
+.m .dchip{font-size:13px;padding:6px 10px}
+.m #btnSend{height:52px;font-size:18px;margin-top:12px}
+.m .sent svg{width:56px;height:56px;margin-bottom:10px}
+.m .sent h3{font-size:18px}
+.m .sent p{font-size:15px}
+.m #btnDone{height:50px;font-size:18px;margin-top:10px}
+
+/* overlay */
+.m #outro h2{font-size:34px}
+.m #outro p{font-size:17px}
+.m #toast{bottom:20px;width:max-content;max-width:380px;white-space:normal;text-align:center;font-size:14px}
+.m #camErr{top:78px;width:max-content;max-width:390px;padding:12px 16px;font-size:14px}
+.m .nav{bottom:8px;padding:4px}
+.m .nav .tag{display:none}
 
 @media (prefers-reduced-motion:reduce){
   .blob{animation:none}
@@ -536,7 +636,7 @@ img{display:block;-webkit-user-drag:none}
 </nav>
 
 <script type="module">
-import { Camera, FaceTracker, loadFaceModel, analyzeFaces, makeMapper, point, createTestSource, MSG } from './js/face-engine.js';
+import { Camera, FaceTracker, loadFaceModel, analyzeFaces, fitVideo, makeMapper, point, createTestSource, MSG } from './js/face-engine.js';
 
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
@@ -547,7 +647,41 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---- fit the 1280×800 terminal to the window ---- */
 let S = 1;
-function fit(){ S = Math.min((innerWidth - 48) / 1316, (innerHeight - 92) / 836, 1.25); frame.style.transform = `scale(${S})`; }
+/* ---- layout: 'd' = terminal landscape 1280×800, 'm' = HP portrait 430×H (H 760–1000) ----
+   HP selalu pakai layout portrait, termasuk saat dimiringkan. */
+const NAV_H = 48, MW = 430, MH_MIN = 760, MH_MAX = 1000;
+const L = { mode: '', W: 1280, H: 800, k: 1, hc: { x: 640, y: 399 } };
+let rigReady = false;
+function pickMode(){
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
+  return phone || innerHeight > innerWidth ? 'm' : 'd';
+}
+function fit(){
+  const mode = pickMode();
+  if (mode === 'm'){
+    // keyboard HP terbuka saat isi email → jangan ubah layout
+    if (L.mode === 'm' && document.activeElement?.id === 'email') return;
+    const aw = innerWidth, ah = innerHeight - NAV_H;
+    let s = aw / MW, h = ah / s;
+    if (h < MH_MIN){ h = MH_MIN; s = ah / MH_MIN; }
+    else if (h > MH_MAX){ h = MH_MAX; s = Math.min(aw / MW, ah / MH_MAX); }
+    S = s; setLayout('m', MW, Math.round(h));
+  } else {
+    S = Math.min((innerWidth - 48) / 1316, (innerHeight - 92) / 836, 1.25); setLayout('d', 1280, 800);
+  }
+  frame.style.transform = `scale(${S})`;
+}
+function setLayout(mode, W, H){
+  const m = mode === 'm';
+  document.documentElement.classList.toggle('m', m);
+  Object.assign(L, { mode, W, H, k: m ? 0.82 : 1, hc: m ? { x: W / 2, y: Math.round(H * 0.43) } : { x: 640, y: 399 } });
+  L.cam = { x: -60, y: -60, w: W + 120, h: H + 120 };          // kotak #camPerson / #camBg (inset:-60px)
+  stage.style.setProperty('--H', H + 'px');
+  stage.style.setProperty('--hc', L.hc.y + 'px');
+  stage.style.setProperty('--sweep', (309 * L.k).toFixed(1) + 'px');
+  if (rigReady) placeRig();
+}
+const LIFT = () => `translateY(${(-149 * L.k).toFixed(1)}px)`;   // hexagon naik ke posisi ikon sukses
 addEventListener('resize', fit); fit();
 
 /* ---- tiny animation helpers (Web Animations API) ---- */
@@ -573,10 +707,33 @@ const el = {
   toast: $('#toast'), outro: $('#outro'), steps: $$('.step'), camErr: $('#camErr')
 };
 // posisi default dot & mesh (dipakai saat rig tidak mengikuti wajah)
-el.dots.forEach(d => { d.dataset.x = d.style.left; d.dataset.y = d.style.top; });
+el.dots.forEach(d => { d.dataset.x = parseFloat(d.style.left); d.dataset.y = parseFloat(d.style.top); });
 const MESH_D0 = el.mesh.getAttribute('d');
+/* Geometri rig asli (layout 1280×800). Di layout HP semuanya diskalakan L.k terhadap tengah hexagon. */
+const RIG0 = { corners: [374, 155, 536, 535], hex: [466.8, 205, 346.4, 388], scan: [432, 267, 415, 26], mesh: [560, 325, 171, 235], ok: [565, 175, 150, 150] };
+const rigPt = (x, y) => ({ x: L.hc.x + (x - 640) * L.k, y: L.hc.y + (y - 399) * L.k });
+const meshSvg = $('#mesh');
+function placeBox(node, [x, y, w, h], k, svg){
+  if (L.mode !== 'm'){ ['left', 'top', 'width', 'height'].forEach(p => node.style[p] = ''); if (svg){ svg.style.width = svg.style.height = ''; } return; }
+  const c = rigPt(x + w / 2, y + h / 2);
+  Object.assign(node.style, { left: (c.x - w * k / 2) + 'px', top: (c.y - h * k / 2) + 'px', width: w * k + 'px', height: h * k + 'px' });
+  if (svg){ svg.style.width = svg.style.height = '100%'; }
+}
+function placeRig(){
+  const k = L.k, kc = Math.min(k, (L.W - 24) / 536);            // bracket tidak boleh lebih lebar dari layar
+  placeBox(el.corners, RIG0.corners, kc, $('#corners svg'));
+  placeBox(el.hex, RIG0.hex, k, $('#hexWrap svg'));
+  placeBox(el.scan, RIG0.scan, k);
+  placeBox(meshSvg, RIG0.mesh, k);
+  placeBox(el.ok, RIG0.ok, k);
+  const cc = rigPt(642, 422.5);
+  L.corner = { x: cc.x, y: cc.y, size: 536 * kc };              // tengah & ukuran bracket
+  const mo = rigPt(560, 325);
+  L.mesh = { x: mo.x, y: mo.y, k };                              // origin + skala svg #mesh
+  if (!trk.active) restoreRig();
+}
 function restoreRig(){
-  el.dots.forEach(d => { d.style.left = d.dataset.x; d.style.top = d.dataset.y; });
+  el.dots.forEach(d => { const p = rigPt(+d.dataset.x, +d.dataset.y); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; });
   el.mesh.setAttribute('d', MESH_D0);
 }
 
@@ -628,13 +785,14 @@ const RIG = {
  * ===================================================================== */
 const camVideos = $$('.camv');
 const camera = new Camera(camVideos);
-const TEST = new URLSearchParams(location.search).has('uji');
-if (TEST){ camera.sourceFactory = createTestSource('assets/cam-person-dummy.webp', 'assets/cam-bg-dummy.webp'); $('#testTag').hidden = false; }
+const TEST = new URLSearchParams(location.search).get('uji');   // ?uji=1 (kamera landscape) · ?uji=hp (kamera portrait)
+if (TEST !== null){ camera.sourceFactory = createTestSource('assets/cam-person-dummy.webp', 'assets/cam-bg-dummy.webp', TEST === 'hp'); $('#testTag').hidden = false; }
 
-const CAM_BOX = { x: -60, y: -60, w: 1400, h: 920 };     // kotak #camPerson / #camBg (inset:-60px)
-const HEX_C = { x: 640, y: 399 };                        // tengah hexagon = target posisi wajah
-const CORNER_C = { x: 642, y: 422.5, size: 536 };        // tengah & ukuran bracket
-const MESH_O = { x: 560, y: 325 };                       // origin svg #mesh
+// Posisi rig tergantung layout: L.cam (kotak video), L.hc (tengah hexagon = target wajah),
+// L.corner (bracket), L.mesh (origin svg mesh) — diisi setLayout()/placeRig().
+camera.videoConstraints = () => L.mode === 'm'
+  ? { width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30 } }   // HP: kamera depan portrait
+  : null;
 // titik mesh low-poly desain → indeks landmark MediaPipe (array = rata-rata beberapa titik)
 const LM = { A: 63, B: [33, 133], C: [151, 108], D: 123, E: 152, F: 379, G: [133, 168], H: 129, I: 205,
              J: [263, 362], K: 293, L: 352, M: [362, 168], N: 358, O: 1 };
@@ -673,15 +831,31 @@ const trk = {
   goodFor(){ return this.goodSince ? performance.now() - this.goodSince : 0; },
   lost(){ return !!this.badSince && performance.now() - this.badSince > 250; }   // toleransi 250 ms
 };
-const inPos = (f, tol) => f && Math.abs(f.box.cx - HEX_C.x) < tol.c && Math.abs(f.box.cy - HEX_C.y) < tol.c
-  && f.box.w > tol.min && f.box.w < tol.max && Math.abs(f.yaw) < tol.yaw;
-const STRICT = { c: 85, min: 150, max: 380, yaw: 0.28 };   // untuk mulai memindai
+// batas posisi & ukuran wajah relatif terhadap ukuran hexagon (×L.k), jadi sama di laptop & HP
+const inPos = (f, tol) => f && Math.abs(f.box.cx - L.hc.x) < tol.c * L.k && Math.abs(f.box.cy - L.hc.y) < tol.c * L.k
+  && f.box.w > tol.min * L.k && f.box.w < tol.max * L.k && Math.abs(f.yaw) < tol.yaw;
+const STRICT = { c: 85, min: 150, max: 380, yaw: 0.28 };   // untuk mulai memindai (px pada hexagon 346 px)
 const LOOSE = { c: 140, min: 110, max: 460, yaw: 0.45 };   // selama memindai (histeresis)
 
-const tracker = new FaceTracker(camVideos[1], (faces, vw, vh) => {
+/* video tajam (#camPerson) diposisikan sesuai fitVideo(): cover, atau pita "contain" kalau orientasi beda jauh */
+const personVid = camVideos[1];
+let vidKey = '';
+function layoutVideo(vw, vh){
+  const rect = fitVideo(vw, vh, L.cam, L.hc);
+  const key = [vw, vh, L.cam.w, L.cam.h, L.hc.y].join();
+  if (key !== vidKey){
+    vidKey = key;
+    Object.assign(personVid.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px', objectFit: 'fill' });
+    personVid.classList.toggle('band', rect.contain);
+  }
+  return rect;
+}
+
+const tracker = new FaceTracker(personVid, (faces, vw, vh) => {
+  const rect = layoutVideo(vw, vh);
   if (!trk.active) return;
   const now = performance.now(), dt = trk.last ? Math.min(100, now - trk.last) : 16; trk.last = now;
-  const { count, face } = analyzeFaces(faces, makeMapper(vw, vh, CAM_BOX, mirrored));
+  const { count, face } = analyzeFaces(faces, makeMapper(rect, L.cam, mirrored));
   trk.count = count; trk.face = face;
   const one = count === 1;
   if (one && inPos(face, STRICT)){ if (!trk.goodSince) trk.goodSince = now; } else trk.goodSince = 0;
@@ -695,8 +869,8 @@ function renderRig(face, dt){
   const kc = 1 - Math.exp(-dt / 110);
   let tx = 0, ty = 0, ts = 1;
   if (face){
-    tx = face.box.cx - CORNER_C.x; ty = face.box.cy - CORNER_C.y;
-    ts = Math.min(1.1, Math.max(0.42, Math.max(face.box.w, face.box.h) * 1.32 / CORNER_C.size));
+    tx = face.box.cx - L.corner.x; ty = face.box.cy - L.corner.y;
+    ts = Math.min(1.1, Math.max(0.42, Math.max(face.box.w, face.box.h) * 1.32 / L.corner.size));
   }
   const c = trk.cs; c.x = lerp(c.x, tx, kc); c.y = lerp(c.y, ty, kc); c.s = lerp(c.s, ts, kc);
   el.corners.style.transform = `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${c.s.toFixed(3)})`;
@@ -709,7 +883,7 @@ function renderRig(face, dt){
     q.x = lerp(q.x, p.x, kp); q.y = lerp(q.y, p.y, kp);
   }
   el.dots.forEach((d, i) => { const q = sv[DOT_KEYS[i]]; d.style.left = q.x.toFixed(1) + 'px'; d.style.top = q.y.toFixed(1) + 'px'; });
-  const f = k => `${(sv[k].x - MESH_O.x).toFixed(1)} ${(sv[k].y - MESH_O.y).toFixed(1)}`;
+  const f = k => `${((sv[k].x - L.mesh.x) / L.mesh.k).toFixed(1)} ${((sv[k].y - L.mesh.y) / L.mesh.k).toFixed(1)}`;
   el.mesh.setAttribute('d', MESH_EDGES.map(e => `M${f(e[0])}L${f(e[1])}`).join(''));
 }
 
@@ -783,7 +957,7 @@ async function go(name, opts = {}){
       tw(el.corners, { transform: 'rotate(0deg) scale(1)' }, 1500, 'cubic-bezier(.16,1,.3,1)', 300);
       set(el.scan, { opacity: 0, transform: 'translateY(0)' });
       tw(el.scan, { opacity: 1 }, 200, EO, 320);
-      await tw(el.scan, { transform: 'translateY(309px)' }, 1400, ES, 320);
+      await tw(el.scan, { transform: `translateY(${(309 * L.k).toFixed(1)}px)` }, 1400, ES, 320);
       if (!alive()) return;
       stage.classList.add('scanning');
       // hand over to the idle sweep without a jump: idle loop starts at the bottom position
@@ -856,7 +1030,7 @@ async function go(name, opts = {}){
       tw(el.person, { opacity: 0, transform: 'translateY(10px) scale(.98)' }, 550, ES, 80);
       show('auth');
       stage.classList.remove('cam');
-      await tw(el.hex, { transform: 'translateY(-149px) rotate(60deg) scale(.5)' }, 750, ES, 120);
+      await tw(el.hex, { transform: `${LIFT()} rotate(60deg) scale(.5)` }, 750, ES, 120);
       if (!alive()) return;
       camera.stop();   // feed sudah memudar → matikan kamera
       stage.classList.add('tracing');
@@ -870,10 +1044,10 @@ async function go(name, opts = {}){
       break;
     }
     case 'success': {
-      if (!opts.chained){ RIG.off(); set(el.hex, { opacity: 1, transform: 'translateY(-149px) rotate(60deg) scale(.5)' }); el.hexMain.style.strokeDashoffset = 0; }
+      if (!opts.chained){ RIG.off(); set(el.hex, { opacity: 1, transform: `${LIFT()} rotate(60deg) scale(.5)` }); el.hexMain.style.strokeDashoffset = 0; }
       stage.classList.remove('tracing', 'locked');
       // hexagon dissolves into the success disc, check draws, two ripples
-      tw(el.hex, { opacity: 0, transform: 'translateY(-149px) rotate(90deg) scale(.42)' }, 380, ES);
+      tw(el.hex, { opacity: 0, transform: `${LIFT()} rotate(90deg) scale(.42)` }, 380, ES);
       show('success');
       await tw(el.ok, { opacity: 1, transform: 'scale(1)' }, 520, 'cubic-bezier(.34,1.25,.64,1)', 120);
       if (!alive()) return;
@@ -985,6 +1159,7 @@ addEventListener('keydown', e => {
 });
 
 [stage, frame, document.querySelector('.viewport')].forEach(n => n.addEventListener('scroll', () => { n.scrollTop = 0; n.scrollLeft = 0; }));
+rigReady = true; placeRig();
 RIG.off(); go('method');
 // muat model wajah lokal di belakang layar supaya pemindaian langsung siap
 setTimeout(() => loadFaceModel().catch(() => {}), 600);

@@ -51,6 +51,7 @@ export class Camera {
     this.onEnded = null;      // dipanggil kalau kamera dicabut / track berhenti sendiri
     this.onDevices = null;    // dipanggil setelah daftar kamera diperbarui
     this.sourceFactory = null; // opsional: () => MediaStream (mode uji tanpa webcam)
+    this.videoConstraints = null; // opsional: () => MediaTrackConstraints (tanpa deviceId/facingMode)
   }
 
   get running() { return !!this.stream; }
@@ -65,7 +66,8 @@ export class Camera {
     } else {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error(MSG.insecure);
       const phase = this.devices.length ? 'start' : 'init';
-      const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+      // resolusi bisa diatur halaman (mis. portrait 720×1280 untuk HP); default landscape 1280×720
+      const base = this.videoConstraints?.() || { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
@@ -90,7 +92,11 @@ export class Camera {
     await Promise.all(this.videos.map(async v => {
       v.srcObject = stream;
       v.muted = true; v.playsInline = true;
-      if (v.readyState < 1) await new Promise(r => v.addEventListener('loadedmetadata', r, { once: true }));
+      if (v.readyState < 1) {
+        // jangan menunggu selamanya kalau kamera tidak pernah mengirim frame
+        const ok = await new Promise(r => { v.addEventListener('loadedmetadata', () => r(true), { once: true }); setTimeout(() => r(false), 8000); });
+        if (!ok) { if (token === this.token) this.stop(); throw new Error(MSG.openFail); }
+      }
       try { await v.play(); } catch (e) { /* autoplay sudah diizinkan karena muted */ }
     }));
     if (token !== this.token) throw aborted();
@@ -180,17 +186,31 @@ export class FaceTracker {
 /* Geometri: landmark (0..1 di frame video) → koordinat stage 1280×800 */
 /* ------------------------------------------------------------------ */
 /**
- * Video ditampilkan object-fit:cover di kotak `box` (koordinat stage).
- * @returns {(p:{x:number,y:number}) => {x:number,y:number}}
+ * Menentukan kotak tampil video di dalam `box` (koordinat stage).
+ * - Orientasi video ≈ orientasi box → "cover" (penuh, sedikit terpotong).
+ * - Beda jauh (mis. HP dimiringkan: video landscape di layout portrait) → "contain",
+ *   supaya wajah tidak ter-zoom berlebihan; pita video dipusatkan di `focus` (tengah hexagon).
+ * @returns {{x:number,y:number,w:number,h:number,contain:boolean}} relatif terhadap box
  */
-export function makeMapper(vw, vh, box, mirrored) {
-  const s = Math.max(box.w / vw, box.h / vh);
-  const dw = vw * s, dh = vh * s, ox = (box.w - dw) / 2, oy = (box.h - dh) / 2;
-  return p => {
-    let x = p.x * dw + ox;
-    if (mirrored) x = box.w - x;
-    return { x: box.x + x, y: box.y + p.y * dh + oy };
-  };
+export function fitVideo(vw, vh, box, focus) {
+  const r = (vw / vh) / (box.w / box.h);
+  const contain = r > 1.5 || r < 1 / 1.5;
+  const s = contain ? Math.min(box.w / vw, box.h / vh) : Math.max(box.w / vw, box.h / vh);
+  const w = vw * s, h = vh * s;
+  let x = (box.w - w) / 2, y = (box.h - h) / 2;
+  if (contain && focus) {
+    x = Math.min(Math.max(focus.x - box.x - w / 2, 0), box.w - w);
+    y = Math.min(Math.max(focus.y - box.y - h / 2, 0), box.h - h);
+  }
+  return { x, y, w, h, contain };
+}
+
+/**
+ * Landmark (0..1 di frame video) → koordinat stage, mengikuti kotak dari fitVideo().
+ * Mirror = video dibalik terhadap titik tengahnya sendiri (transform: scaleX(-1)).
+ */
+export function makeMapper(rect, box, mirrored) {
+  return p => ({ x: box.x + rect.x + (mirrored ? 1 - p.x : p.x) * rect.w, y: box.y + rect.y + p.y * rect.h });
 }
 
 const avg = (lm, ids) => {
@@ -242,8 +262,8 @@ export function point(pts, ids) {
  * Mengembalikan factory MediaStream dari canvas yang menggambar foto dummy prototype.
  * Tombol H menyembunyikan/menampilkan wajah untuk menguji "wajah hilang".
  */
-export function createTestSource(personSrc, bgSrc) {
-  const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+export function createTestSource(personSrc, bgSrc, portrait = false) {
+  const c = document.createElement('canvas'); c.width = portrait ? 720 : 1280; c.height = portrait ? 1280 : 720;
   const ctx = c.getContext('2d');
   const person = new Image(), bg = new Image(); person.src = personSrc; bg.src = bgSrc;
   const state = { hidden: false, t0: performance.now() };
@@ -253,8 +273,10 @@ export function createTestSource(personSrc, bgSrc) {
     ctx.fillStyle = '#cfd6d5'; ctx.fillRect(0, 0, c.width, c.height);
     if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0, c.width, c.height);
     if (!state.hidden && person.complete && person.naturalWidth) {
-      const h = 640, w = person.naturalWidth * h / person.naturalHeight;
-      ctx.drawImage(person, (c.width - w) / 2 + Math.sin(t * 0.9) * 14, c.height - h + 40 + Math.cos(t * 0.7) * 6, w, h);
+      // landscape: setengah badan dari bawah; portrait (seperti kamera depan HP): wajah sedikit di atas tengah
+      const h = portrait ? 700 : 640, w = person.naturalWidth * h / person.naturalHeight;
+      const top = portrait ? c.height * 0.25 : c.height - h + 40;
+      ctx.drawImage(person, (c.width - w) / 2 + Math.sin(t * 0.9) * 14, top + Math.cos(t * 0.7) * 6, w, h);
     }
   };
   setInterval(draw, 1000 / 30); draw();
