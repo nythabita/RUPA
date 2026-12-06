@@ -141,7 +141,7 @@ export function loadFaceModel() {
       const options = delegate => ({
         baseOptions: { modelAssetPath: MODEL_URL, delegate },
         runningMode: 'VIDEO',
-        numFaces: 3,                     // >1 supaya tahu ada orang lain; 3 supaya wajah jauh tidak "menggeser" wajah dekat kedua
+        numFaces: 4,                     // >1 supaya tahu ada orang lain; beberapa sekaligus supaya wajah "noise" tidak menggeser wajah di tengah
         minFaceDetectionConfidence: 0.6,
         minFacePresenceConfidence: 0.6,
         minTrackingConfidence: 0.5,
@@ -219,22 +219,24 @@ const avg = (lm, ids) => {
 };
 
 /**
- * Ringkasan wajah utama (yang terbesar) dalam koordinat stage.
+ * Kotak semua wajah + ringkasan satu wajah utama, dalam koordinat stage.
+ * pick(boxes) memilih indeks wajah utama (−1 = tidak ada); default: wajah terbesar.
  * yaw: offset hidung terhadap titik tengah mata, dinormalisasi jarak mata (≈0 = menghadap lurus).
  */
-export function analyzeFaces(faces, map) {
-  if (!faces.length) return { count: 0, face: null, widths: [] };
-  let best = null; const widths = [];   // lebar tiap wajah (0..1 lebar frame) → dipakai untuk mengabaikan wajah kecil/jauh
-  for (const lm of faces) {
+export function analyzeFaces(faces, map, pick) {
+  if (!faces.length) return { count: 0, face: null, boxes: [] };
+  const boxes = faces.map(lm => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < 468; i++) {           // 468 titik mesh (tanpa iris)
       const p = lm[i]; if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
     }
-    const area = (x1 - x0) * (y1 - y0);
-    widths.push(x1 - x0);
-    if (!best || area > best.area) best = { lm, area };
-  }
-  const lm = best.lm;
+    const a = map({ x: x0, y: y0 }), b = map({ x: x1, y: y1 });   // map linear (bisa dicermin)
+    const l = Math.min(a.x, b.x), r = Math.max(a.x, b.x), t = Math.min(a.y, b.y), u = Math.max(a.y, b.y);
+    return { x: l, y: t, w: r - l, h: u - t, cx: (l + r) / 2, cy: (t + u) / 2 };
+  });
+  const idx = pick ? pick(boxes) : boxes.reduce((bi, bx, j) => bx.w * bx.h > boxes[bi].w * boxes[bi].h ? j : bi, 0);
+  if (idx < 0) return { count: faces.length, face: null, boxes };
+  const lm = faces[idx];
   const pts = lm.map(map);                     // semua titik ke koordinat stage
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < 468; i++) {
@@ -245,7 +247,7 @@ export function analyzeFaces(faces, map) {
   const yaw = (nose.x - (eyeR.x + eyeL.x) / 2) / eyeDist;
   return {
     count: faces.length,
-    widths,
+    boxes,
     face: { pts, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }, yaw }
   };
 }

@@ -31,11 +31,10 @@ RUPA 1ST DRAFT HTML PROTOTYPE.html   prototype asli (tidak diubah, sebagai arsip
 Pilih metode → **Siap memindai** (nominal tampil, kamera baru menyala setelah pelanggan tap "Mulai Memindai") → arahan posisi → memindai → **Konfirmasi Pembayaran** (nama tersamar + sumber saldo, pelanggan tap "Konfirmasi Bayar", batal otomatis 30 detik) → **PIN** (kalau nominal > Rp250.000) → mengotorisasi → sukses → struk (dengan jejak audit "Dikonfirmasi pelanggan" dan "Verifikasi PIN").
 
 - **Arahan spesifik** di pill: "Mendekat sedikit", "Mundur sedikit", "Geser wajah ke tengah", "Lihat lurus ke layar", dan "Pastikan hanya satu orang di depan kamera" (hexagon jadi oranye).
-- **Wajah kecil diabaikan**: wajah kedua hanya ditolak kalau lebarnya ≥60% wajah utama dan ≥100 px (skala hexagon), artinya sama-sama dekat kamera. Orang antre jauh di belakang tidak membatalkan scan.
+- **Zona tangkap**: hanya wajah di area hexagon yang dihitung. Scan ditahan ("hanya satu orang") **hanya kalau ada 2 wajah dekat yang sama-sama di zona tengah**. Wajah di pinggir layar, di luar hexagon, atau kecil/jauh (orang antre, orang lewat) dianggap noise: diabaikan, tidak memicu error.
 - **PIN**: keypad diacak setiap kali muncul. Simulasi: PIN 6 digit apa pun diterima, kecuali `000000` (untuk demo "PIN salah"; salah 3x = batal).
-- **Fallback wajah**: scan tidak lolos 30 detik atau pelanggan tekan "Bukan saya" → layar "Wajah belum dikenali": coba lagi (maks 2x) → verifikasi pakai PIN → QRIS/tunai.
-- **Jaringan**: indikator kanan atas (hijau WiFi, kuning 4G cadangan, merah offline). Offline → layar "Terminal sedang offline" (QRIS statis / tunai).
-- Demo: `?nominal=150000` (tanpa PIN), tombol nav **Jaringan** atau tombol **N** (WiFi → 4G → Offline), tombol nav **Wajah gagal** atau **F**.
+- **Fallback wajah**: hanya muncul kalau scan memang gagal (wajah tidak lolos dalam 30 detik) atau pelanggan tekan "Bukan saya" → layar "Wajah belum dikenali": coba lagi (maks 2x) → verifikasi pakai PIN → QRIS/tunai.
+- Demo: `?nominal=150000` untuk alur tanpa PIN.
 
 ## Privasi
 - Semua inferensi berjalan di browser. Model & wasm dibaca dari folder project, tanpa CDN.
