@@ -564,7 +564,7 @@ html.m body{background:#fff;touch-action:manipulation}
   <!-- PIN: wajib kalau nominal di atas Rp250.000, atau sebagai fallback. Keypad diacak setiap kali muncul. -->
   <section class="screen" data-screen="pin">
     <div class="col">
-      <h2 class="rise" style="--i:0">Masukkan PIN Rupa</h2>
+      <h2 class="rise" style="--i:0">Masukkan 6 digit angka PIN&nbsp;Rupa</h2>
       <div class="pin-note rise" style="--i:1" id="pinNote">Nominal di atas Rp250.000 perlu PIN</div>
       <div class="pin-dots rise" style="--i:2" id="pinDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="keypad rise" style="--i:3" id="keypad"></div>
@@ -1436,6 +1436,12 @@ const navSeq = ['method', 'scan', 'cam', 'confirm', 'pin', 'auth', 'success', 'r
 addEventListener('keydown', e => {
   if (e.target === input) return;
   if (e.target === camSelect) return;
+  // layar PIN: angka & Backspace dari keyboard laptop ikut terbaca (tetap lewat keypad acak)
+  if (cur === 'pin' && /^[0-9]$|^Backspace$/.test(e.key)){
+    const k = e.key === 'Backspace' ? 'Hapus' : e.key;
+    const b = document.querySelector(`#keypad .key[data-k="${k}"]`); if (b) b.click();
+    return;
+  }
   const i = navSeq.indexOf(camOn ? 'cam' : cur);
   // dari layar kamera tidak bisa dilompati: lanjut hanya kalau wajah benar-benar terdeteksi
   if (e.key === 'ArrowRight' && i < navSeq.length - 1 && navSeq[i] !== 'cam') go(navSeq[i + 1]);
