@@ -36,6 +36,7 @@
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m17 9-5 6M12 9l5 6"/></symbol>
   <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></symbol>
 </svg>
 
@@ -303,7 +304,32 @@
       <h3 class="h-md">Wajah Berhasil Terdaftar</h3>
       <p class="sub">Face Pay siap dipakai di kasir Rupa.</p>
       <div class="pills"><span><svg class="ic"><use href="#i-check"/></svg>Template terenkripsi</span><span><svg class="ic"><use href="#i-check"/></svg>Liveness (simulasi)</span></div>
-      <button class="btn" data-go="sumber">Lanjutkan</button>
+      <button class="btn" data-go="pin">Lanjut Buat PIN</button>
+    </div>
+  </section>
+
+  <!-- 13b · Buat PIN & konfirmasi PIN (Langkah 3) — satu section, dua mode -->
+  <section class="screen" data-screen="pin" data-step="3" data-mode="buat">
+    <header class="top"></header>
+    <div class="body">
+      <div class="pin-head" id="pinHead">
+        <h1 class="h-lg" id="pinTitle">Buat PIN Rupa</h1>
+        <p class="sub" id="pinSub">Buat 6 digit angka PIN. PIN diminta di kasir untuk transaksi di atas limit, atau saat wajah tidak terbaca.</p>
+      </div>
+      <div class="otp pin-boxes" id="pinBoxes" role="img" aria-label="PIN, 0 dari 6 digit terisi">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p class="hint" id="pinHint" aria-live="polite"></p>
+      <button class="link block" id="btnPinUlang" hidden>Buat ulang PIN</button>
+    </div>
+    <div class="foot pin-foot">
+      <div class="keypad" id="keypad" aria-label="Keypad PIN">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <span></span><button data-k="0">0</button><button data-k="del" class="key-del" aria-label="Hapus"><svg class="ic"><use href="#i-del"/></svg></button>
+      </div>
+      <p class="fine"><svg class="ic"><use href="#i-lock"/></svg> Jangan bagikan PIN ke siapa pun, termasuk petugas.</p>
     </div>
   </section>
 
@@ -326,7 +352,7 @@
         <button class="chip" role="radio" aria-checked="false" data-v="250000">Rp250.000</button>
         <button class="chip sel" role="radio" aria-checked="true" data-v="500000">Rp500.000</button>
       </div>
-      <p class="hint muted">Transaksi di atas limit akan meminta PIN.</p>
+      <p class="hint muted">Transaksi di atas limit akan meminta PIN Rupa.</p>
     </div>
     <div class="foot">
       <button class="btn" id="btnAktifkan">Aktifkan Face Pay</button>
@@ -368,6 +394,7 @@
         <div><dt>Sumber utama</dt><dd data-prov>GoPay</dd></div>
         <div><dt>Limit tanpa PIN</dt><dd id="sumLimit">Rp500.000</dd></div>
         <div><dt>Data wajah</dt><dd class="teal">Terdaftar</dd></div>
+        <div><dt>PIN Rupa</dt><dd class="teal">Sudah dibuat</dd></div>
       </dl>
     </div>
     <div class="foot">

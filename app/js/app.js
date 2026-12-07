@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 80) : m
 const rupiah = n => 'Rp' + Number(n).toLocaleString('id-ID');
 
 const SAMPLE = { nik: '3201011405030001', lahir: '2003-05-14' };   // data contoh "hasil baca" KTP
-const fresh = () => ({ name: '', phone: '', email: '', nik: '', namaKtp: '', lahir: '', ktpUrl: '', provider: 'GoPay', limit: 500000 });
+const fresh = () => ({ name: '', phone: '', email: '', nik: '', namaKtp: '', lahir: '', ktpUrl: '', provider: 'GoPay', limit: 500000, pinSet: false });
 let state = fresh();
 
 /* ---------- header langkah (tombol kembali + 4 segmen + label) ---------- */
@@ -29,10 +29,10 @@ $$('.screen[data-step]').forEach(s => {
 });
 
 /* ---------- router ---------- */
-const ORDER = ['splash', 'onboard', 'akun', 'otp', 'ktpfoto', 'ktpcek', 'ktpverif', 'ktpok', 'izin', 'pindai', 'memindai', 'amankan', 'terdaftar', 'sumber', 'tautkan', 'aktif'];
-const SECTION = { pindai: 'scan', memindai: 'scan' };
+const ORDER = ['splash', 'onboard', 'akun', 'otp', 'ktpfoto', 'ktpcek', 'ktpverif', 'ktpok', 'izin', 'pindai', 'memindai', 'amankan', 'terdaftar', 'pin', 'pinulang', 'sumber', 'tautkan', 'aktif'];
+const SECTION = { pindai: 'scan', memindai: 'scan', pinulang: 'pin' };
 // tujuan tombol kembali (termasuk tombol back Android); layar proses tidak bisa dikembalikan
-const BACK = { onboard: 'splash', akun: 'onboard', otp: 'akun', ktpfoto: 'otp', ktpcek: 'ktpfoto', izin: 'ktpok', pindai: 'izin', memindai: 'pindai', sumber: 'terdaftar' };
+const BACK = { onboard: 'splash', akun: 'onboard', otp: 'akun', ktpfoto: 'otp', ktpcek: 'ktpfoto', izin: 'ktpok', pindai: 'izin', memindai: 'pindai', pin: 'terdaftar', pinulang: 'pin', sumber: 'pin' };
 const sec = name => $(`.screen[data-screen="${SECTION[name] || name}"]`);
 const enter = {}, leave = {};
 let cur = null, runId = 0;
@@ -438,6 +438,82 @@ btnPindai.addEventListener('click', () => {
 /* ---------- 12 mengamankan · 13 terdaftar (simulasi) ---------- */
 enter.amankan = async alive => { if (await runChecklist('amankan', alive)) go('terdaftar', { replace: true }); };
 
+/* ---------- 13b buat PIN · konfirmasi PIN ---------- */
+// PIN hanya disimpan di memori sesi (simulasi; aslinya di-hash di server, tidak pernah disimpan polos).
+const pinSec = sec('pin'), pinBoxes = $$('#pinBoxes span'), pinBoxWrap = $('#pinBoxes'), pinHint = $('#pinHint'), keypad = $('#keypad');
+const pinUi = { val: '', first: '', busy: false };
+// tolak PIN yang terlalu mudah ditebak: semua sama, berurutan, atau tanggal lahir
+function pinWeak(p) {
+  if (/^(\d)\1{5}$/.test(p)) return 'PIN tidak boleh 6 angka yang sama.';
+  const up = '0123456789', down = '9876543210';
+  if (up.includes(p) || down.includes(p)) return 'PIN tidak boleh angka berurutan.';
+  if (state.lahir) {
+    const [y, m, d] = state.lahir.split('-');
+    if ([d + m + y.slice(2), y.slice(2) + m + d, d + m + y.slice(0, 2)].includes(p)) return 'PIN tidak boleh tanggal lahirmu.';
+  }
+  return '';
+}
+function renderPin() {
+  pinBoxes.forEach((b, i) => b.classList.toggle('fill', i < pinUi.val.length));
+  pinBoxes.forEach((b, i) => b.classList.toggle('cur', i === pinUi.val.length));
+  pinBoxWrap.setAttribute('aria-label', `PIN, ${pinUi.val.length} dari 6 digit terisi`);
+}
+function pinMode(m) {   // 'buat' | 'ulang'
+  pinSec.dataset.mode = m;
+  $('#pinTitle').textContent = m === 'buat' ? 'Buat PIN Rupa' : 'Konfirmasi PIN';
+  $('#pinSub').textContent = m === 'buat'
+    ? 'Buat 6 digit angka PIN. PIN diminta di kasir untuk transaksi di atas limit, atau saat wajah tidak terbaca.'
+    : 'Masukkan sekali lagi 6 digit PIN yang baru kamu buat.';
+  $('#btnPinUlang').hidden = m === 'buat';
+  const h = $('#pinHead'); h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
+  Object.assign(pinUi, { val: '', busy: false });
+  pinBoxWrap.classList.remove('bad', 'ok'); keypad.classList.remove('lock');
+  setHint(pinHint, '', ''); renderPin();
+}
+async function pinFail(msg) {
+  const id = runId;
+  pinUi.busy = true; keypad.classList.add('lock');
+  pinBoxWrap.classList.remove('bad'); void pinBoxWrap.offsetWidth; pinBoxWrap.classList.add('bad');
+  setHint(pinHint, 'bad', msg);
+  await sleep(900); if (id !== runId) return;
+  Object.assign(pinUi, { val: '', busy: false }); keypad.classList.remove('lock');
+  pinBoxWrap.classList.remove('bad'); renderPin();
+}
+async function pinDone() {
+  const p = pinUi.val;
+  if (cur === 'pin') {
+    const weak = pinWeak(p);
+    if (weak) { pinFail(weak); return; }
+    pinUi.first = p; pinUi.busy = true; keypad.classList.add('lock');
+    const id = runId; await sleep(220); if (id === runId) go('pinulang', { replace: true });
+    return;
+  }
+  if (p !== pinUi.first) { pinFail('PIN tidak sama. Masukkan lagi PIN yang tadi kamu buat.'); return; }
+  const id = runId;
+  pinUi.busy = true; keypad.classList.add('lock'); pinBoxWrap.classList.add('ok');
+  setHint(pinHint, 'ok', 'PIN berhasil dibuat'); $('#btnPinUlang').hidden = true;
+  state.pinSet = true;
+  await sleep(900); if (id === runId) go('sumber');
+}
+function pinKey(k) {
+  if (pinUi.busy || (cur !== 'pin' && cur !== 'pinulang')) return;
+  if (k === 'del') { pinUi.val = pinUi.val.slice(0, -1); if (!pinHint.classList.contains('ok')) setHint(pinHint, '', ''); renderPin(); return; }
+  if (pinUi.val.length >= 6) return;
+  if (!pinUi.val) setHint(pinHint, '', '');
+  pinUi.val += k; renderPin();
+  if (pinUi.val.length === 6) pinDone();
+}
+keypad.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pinKey(b.dataset.k); });
+// keyboard laptop: angka & Backspace ikut mengisi PIN
+document.addEventListener('keydown', e => {
+  if (cur !== 'pin' && cur !== 'pinulang') return;
+  if (/^\d$/.test(e.key)) { e.preventDefault(); pinKey(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); pinKey('del'); }
+});
+enter.pin = () => { pinUi.first = ''; pinMode('buat'); };
+enter.pinulang = () => pinMode('ulang');
+$('#btnPinUlang').addEventListener('click', () => go('pin', { replace: true }));
+
 /* ---------- 14 pilih sumber · 15 menautkan · 16 aktif ---------- */
 function radio(group, cls = 'sel') {
   group.addEventListener('click', e => {
@@ -459,6 +535,7 @@ $('#btnBeranda').addEventListener('click', () => {
   state = fresh();
   $$('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; i.classList.remove('ok', 'bad'); });
   Object.keys(touched).forEach(k => delete touched[k]);
+  pinUi.first = ''; pinUi.val = '';
   checkAkun(); btnIzin.disabled = true;
   go('splash');
   toast('Beranda belum tersedia di MVP. Pendaftaran demo selesai.');
