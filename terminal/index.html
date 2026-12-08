@@ -258,8 +258,9 @@ img{display:block;-webkit-user-drag:none}
 /* layar siap memindai: nominal + petunjuk kamera mati */
 .amt-chip{left:50%;translate:-50% 0;width:max-content;top:126px;padding:10px 26px;border-radius:16px;background:rgba(255,255,255,.85);border:1px solid var(--line);font-size:21px;font-weight:600;z-index:3;transition:background 400ms,color 400ms,border-color 400ms}
 .stage.cam .amt-chip{background:rgba(40,52,52,.55);border-color:rgba(255,255,255,.25);color:#fff;backdrop-filter:blur(6px)}
-.cam-hint{left:50%;translate:-50% 0;width:max-content;top:360px;padding:10px 20px;border-radius:16px;background:rgba(255,255,255,.88);text-align:center;font-size:21px;line-height:1.45;color:var(--grey);z-index:3;transition:opacity 300ms}
-.stage.cam .cam-hint{opacity:0}
+#pill[disabled]{cursor:default}
+#pill.go{background:linear-gradient(180deg,#1f7c78 0%,#126764 100%);box-shadow:0 14px 30px -8px rgba(18,103,100,.75),inset 0 1px 0 rgba(255,255,255,.25);font-size:22px;min-width:300px;height:64px;top:708px}
+.m #pill.go{top:calc(var(--H) - 100px);height:60px;font-size:20px;min-width:260px}
 /* pill: lebar mengikuti teks, oranye untuk arahan */
 #pill{left:50%;translate:-50% 0;width:max-content;min-width:250px;padding:0 30px;transition:background 300ms,box-shadow 300ms}
 #pill.warn{background:linear-gradient(180deg,#f0b447 0%,#de9a2a 100%);box-shadow:0 12px 26px -8px rgba(200,130,30,.6),inset 0 1px 0 rgba(255,255,255,.5)}
@@ -439,7 +440,6 @@ html.m body{background:#fff;touch-action:manipulation}
 
 /* alur baru di HP */
 .m .amt-chip{top:84px;font-size:16px;padding:8px 16px}
-.m .cam-hint{top:calc(var(--hc) - 30px);font-size:16px}
 .m #pill{left:50%;min-width:220px;max-width:400px;padding:0 18px;font-size:17px}
 .m .col{padding:80px 20px 24px}
 .m .col h2{font-size:26px}
@@ -577,13 +577,13 @@ html.m body{background:#fff;touch-action:manipulation}
     </div>
   </section>
 
-  <!-- SCREEN 02–05 · Siap memindai → arahan posisi → memindai.
+  <!-- SCREEN 02–05 · Menyalakan kamera → arahan posisi → memindai.
        Layar "Konfirmasi Sumber Saldo" dipindah ke SETELAH scan (terminal belum tahu siapa pelanggannya).
-       Kamera baru menyala setelah pelanggan sendiri menekan "Mulai Memindai". -->
+       Kamera langsung menyala begitu pelanggan memilih "Biometrik Wajah" (pilihan itu = pemicu dari pelanggan). -->
   <section class="screen" data-screen="scan">
     <div class="abs amt-chip"><span data-amt>Rp450.000</span> · <span data-store>Indomaret Kasir 02</span></div>
-    <div class="abs cam-hint">Kamera mati.<br>Tap tombol di bawah untuk mulai.</div>
-    <button class="abs btn" id="pill"><span class="fill"></span><span class="txt">Mulai Memindai</span></button>
+    <!-- kamera langsung menyala (pratinjau). Pemindaian baru jalan setelah pelanggan sendiri menekan tombol. -->
+    <button class="abs btn" id="pill"><span class="fill"></span><span class="txt">Menyalakan kamera</span></button>
   </section>
 
   <!-- Konfirmasi pembayaran: alur BERHENTI di sini sampai pelanggan tap. Tanpa tap, tidak ada debit. -->
@@ -925,6 +925,7 @@ const SALDO_DEMO = parseInt(Q.get('saldo'), 10) || 0;
 let SALDO = 0;
 const saldoFor = () => SALDO_DEMO || (SKEN === 'saldo' ? Math.max(0, Math.round(AMOUNT * 0.55 / 1000) * 1000) : 1250000);   // 1.250.000 = saldo GoPay di app Setup
 SALDO = saldoFor();
+const IDLE_PREVIEW = 45000;                   // kamera nyala tapi tombol tidak ditekan 45 dtk → transaksi batal otomatis
 const SLOW_CAM = 8000;                        // kamera + model belum siap setelah 8 dtk → layar "Kamera lambat"
 const ALT_SRC = 'BCA •••• 4821';              // sumber saldo cadangan milik pelanggan (contoh)
 const MAX_RETRY = 2;                          // coba scan ulang maksimal 2x sebelum fallback lain
@@ -1024,14 +1025,14 @@ camSelect.addEventListener('change', async () => {
   try { await camera.selectDevice(camSelect.value); hideCamErr(); }
   catch (err){ if (!err.aborted){ camera.stop(); if (camOn) camFail(err.message); else showCamErr(err.message); } }
 });
-camera.onEnded = () => { if (camOn){ go('scan'); showCamErr(MSG.ended); } };
+camera.onEnded = () => { if (camOn) camFail(MSG.ended); };
 
 function showCamErr(msg){ el.camErr.textContent = msg; el.camErr.classList.add('show'); }
 function hideCamErr(){ el.camErr.classList.remove('show'); }
+// kamera ditolak / gagal → layar kendala dengan pesan + coba lagi + bayar cara lain
 function camFail(msg){
-  showCamErr(msg || MSG.generic);
-  camOn = false; trk.active = false; tracker.stop();
-  setPill('<span>Coba Lagi</span>'); el.pill.disabled = false;
+  camOn = false; trk.active = false; tracker.stop(); camera.stop();
+  go('fail', { reason: 'camerr', msg: msg || MSG.generic });
 }
 
 /* ---- tracking state ---- */
@@ -1202,7 +1203,7 @@ async function go(name, opts = {}){
         opts.flyFrom.style.visibility = 'hidden';
         tw(el.logo, { transform: 'none' }, 720, ES);
       } else tw(el.logo, { opacity: 1, transform: 'none' }, 300);
-      setPill('Mulai Memindai', true); set(el.pillFill, { width: '0%' }); el.pill.disabled = true;
+      setPill('<span>Menyalakan kamera</span>', true); set(el.pillFill, { width: '0%' });
       RIG.off();
       set(el.pill, { opacity: 0, transform: 'translateY(14px)' });
       // 3-1 → 3-2 → 3-5 → 3-6 → 3-3 : hexagon draws, brackets rotate in and lock, scan line sweeps down
@@ -1219,13 +1220,13 @@ async function go(name, opts = {}){
       set(el.scan, { transform: 'none', opacity: .9 }); stage.classList.add('scan-idle');
       const loop = $('.scan-loop'); loop.style.animationDelay = '-2.8s';
       await tw(el.pill, { opacity: 1, transform: 'none' }, 460, EO);
-      if (!alive()) return; el.pill.disabled = false;
+      if (!alive()) return;
+      go('cam');          // langsung nyalakan kamera, tanpa tombol
       break;
     }
     case 'cam': {
       if (cur !== 'scan'){ show('scan'); RIG.ready(); set(el.pill, { opacity: 1, transform: 'none' }); tw(el.logo, { opacity: 1, transform: 'none' }, 200); }
       camOn = true; show('scan');
-      el.pill.disabled = true;
       setPill('<span>Menyalakan kamera</span>');
       set(el.pillFill, { width: '0%' });
       // buka kamera asli + muat model lokal (paralel). Kalau lambat: kabari pelanggan, lalu tawarkan cara lain.
@@ -1243,10 +1244,20 @@ async function go(name, opts = {}){
       if (!alive()) return;
       if (res === 'slow'){ tx.slowSeen = true; camera.stop(); go('fail', { reason: 'lambat' }); return; }
       stage.classList.add('cam');
-      // scanning begins: hexagon makes one slow 60° turn, camera fades up behind the rig
+      // kamera menyala: hexagon berputar 60°, feed kamera muncul sebagai pratinjau
       tw(el.hex, { transform: 'translateY(0px) rotate(60deg) scale(1)' }, 1100, ES);
       tw(el.camBg, { opacity: 1, transform: 'none' }, 700, EO);
       tw(el.person, { opacity: 1, transform: 'none' }, 800, EO, 120);
+      // pratinjau: pelanggan mengatur posisi dulu, pemindaian baru mulai setelah tombol ditekan
+      setPill('<span>Mulai Scan Wajah</span>');
+      el.pill.classList.add('go'); el.pill.disabled = false;
+      let started = false; startScan = () => { started = true; };
+      const tIdle = Date.now();
+      await until(() => started || !alive() || Date.now() - tIdle > IDLE_PREVIEW);
+      el.pill.classList.remove('go'); el.pill.disabled = true; startScan = null;
+      if (!alive()) return;
+      if (!started){ cancelTxn('Tidak ada aktivitas. Transaksi dibatalkan otomatis.'); return; }
+      setPill('<span>Posisikan wajah Anda</span>');
       // brackets mengikuti wajah asli (renderRig); status berjalan sesuai kondisi nyata
       trk.reset(); trk.active = true; tracker.start();
       const ok = () => alive() && !trk.lost();
@@ -1314,17 +1325,18 @@ async function go(name, opts = {}){
       if (!alive()) return;
       const r = opts.reason || 'timeout';
       const V = FAIL[r] || FAIL.timeout;
-      fail.reason = r;
+      fail.reason = r; fail.msg = opts.msg || '';
       $('#failTitle').textContent = V.title;
       $('#failLead').textContent = typeof V.lead === 'function' ? V.lead() : V.lead;
-      const ic = $('#failIc'); ic.className = `big-ic ${V.tone} rise`; ic.innerHTML = V.icon;
+      const ic = $('#failIc'); ic.className = `big-ic ${V.tone} rise`; ic.innerHTML = V.icon || IC.cam;
       $('#failBal').hidden = r !== 'saldo';
       if (r === 'saldo'){ $('#balNow').textContent = fmtRp(SALDO); $('#balShort').textContent = fmtRp(AMOUNT - SALDO); }
       const retry = $('#btnRetry');
-      retry.hidden = r === 'saldo' || (r !== 'lambat' && tx.tries >= MAX_RETRY);
-      retry.textContent = r === 'lambat' ? '↻ Nyalakan kamera lagi' : `↻ Coba scan lagi (${tx.tries + 1} dari ${MAX_RETRY})`;
+      const camIssue = r === 'lambat' || r === 'camerr';
+      retry.hidden = r === 'saldo' || (!camIssue && tx.tries >= MAX_RETRY);
+      retry.textContent = camIssue ? '↻ Nyalakan kamera lagi' : `↻ Coba scan lagi (${tx.tries + 1} dari ${MAX_RETRY})`;
       $('#btnAltSrc').hidden = r !== 'saldo';
-      $('#btnPinFb').hidden = r === 'saldo' || r === 'lambat';
+      $('#btnPinFb').hidden = r === 'saldo' || camIssue;
       show('fail');
       break;
     }
@@ -1375,8 +1387,8 @@ async function go(name, opts = {}){
     }
   }
 }
-let autoT, cfT;
-const fail = { reason: '' };
+let autoT, cfT, startScan = null;
+const fail = { reason: '', msg: '' };
 const IC = {
   face: '?',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/><path d="M8.5 9v3.5l2 1.5"/></svg>',
@@ -1386,6 +1398,7 @@ const FAIL = {
   timeout: { tone: 'amber', icon: IC.face, title: 'Wajah belum dikenali', lead: 'Pastikan wajah terlihat jelas, tanpa masker, dan pencahayaan cukup.' },
   nomatch: { tone: 'amber', icon: IC.face, title: 'Scan wajah gagal', lead: 'Wajah terbaca, tapi belum cocok dengan akun Rupa. Coba lagi dengan posisi lurus ke kamera.' },
   notme:   { tone: 'amber', icon: IC.face, title: 'Transaksi tidak diteruskan', lead: 'Wajah yang terbaca bukan kamu. Saldo tidak terpotong. Scan ulang, atau pilih cara bayar lain.' },
+  camerr:  { tone: 'slate', icon: '', title: 'Kamera tidak bisa dipakai', lead: () => fail.msg },
   lambat:  { tone: 'slate', icon: IC.cam, title: 'Kamera lambat merespons', lead: 'Kamera butuh waktu lebih lama dari biasanya. Coba nyalakan lagi, atau bayar cara lain supaya antrean tidak tertahan.' },
   saldo:   { tone: 'red', icon: IC.wallet, title: 'Saldo tidak cukup', lead: () => `Saldo ${tx.src} kamu kurang. Belum ada saldo yang terpotong.` }
 };
@@ -1495,14 +1508,14 @@ $('#btnConfirm').addEventListener('click', e => pressThen(e.currentTarget, () =>
   if (needPin()) go('pin', { reason: 'amount' }); else go('auth');
 }));
 $('#btnNotMe').addEventListener('click', () => go('fail', { reason: 'notme' }));
-$('#btnRetry').addEventListener('click', e => pressThen(e.currentTarget, () => { if (fail.reason !== 'lambat') tx.tries++; go('cam'); }));
+$('#btnRetry').addEventListener('click', e => pressThen(e.currentTarget, () => { if (!['lambat', 'camerr'].includes(fail.reason)) tx.tries++; go('cam'); }));
 $('#btnPinFb').addEventListener('click', () => { tx.viaPin = true; go('pin', { reason: 'fallback' }); });
 $('#btnQrisFb').addEventListener('click', () => cancelTxn('Silakan scan QRIS yang ditampilkan kasir.'));
 $('#btnCashFb').addEventListener('click', () => cancelTxn('Silakan bayar tunai ke kasir.'));
 $('#btnAltSrc').addEventListener('click', e => pressThen(e.currentTarget, () => { setSrc(ALT_SRC); go('auth'); }));
-el.pill.addEventListener('click', () => { if (!camOn) pressThen(el.pill, () => go('cam')); });
 $('#btnReceipt').addEventListener('click', e => pressThen(e.currentTarget, () => go('receipt')));
-el.back.addEventListener('click', () => { if (cur === 'scan') go(camOn ? 'scan' : 'method'); });
+el.pill.addEventListener('click', () => { if (startScan) pressThen(el.pill, () => startScan && startScan(), 160); });
+el.back.addEventListener('click', () => { if (cur === 'scan') go('method'); });
 
 /* ---- receipt + email ---- */
 const form = $('#mailForm'), input = $('#email'), field = $('#field'), sendBtn = $('#btnSend'), sentPane = $('#sentPane');
