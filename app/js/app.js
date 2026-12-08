@@ -29,7 +29,7 @@ $$('.screen[data-step]').forEach(s => {
 });
 
 /* ---------- router ---------- */
-const ORDER = ['splash', 'onboard', 'akun', 'otp', 'ktpfoto', 'ktpcek', 'ktpverif', 'ktpok', 'izin', 'pindai', 'memindai', 'amankan', 'terdaftar', 'pin', 'pinulang', 'sumber', 'tautkan', 'aktif'];
+const ORDER = ['splash', 'onboard', 'akun', 'otp', 'ktpfoto', 'ktpcek', 'ktpverif', 'ktpok', 'izin', 'pindai', 'memindai', 'amankan', 'terdaftar', 'pin', 'pinulang', 'sumber', 'tautkan', 'aktif', 'beranda'];
 const SECTION = { pindai: 'scan', memindai: 'scan', pinulang: 'pin' };
 // tujuan tombol kembali (termasuk tombol back Android); layar proses tidak bisa dikembalikan
 const BACK = { onboard: 'splash', akun: 'onboard', otp: 'akun', ktpfoto: 'otp', ktpcek: 'ktpfoto', izin: 'ktpok', pindai: 'izin', memindai: 'pindai', pin: 'terdaftar', pinulang: 'pin', sumber: 'pin' };
@@ -360,7 +360,8 @@ const tracker = new FaceTracker(faceVid, (faces, vw, vh) => {
   if (dbgEl) debugInfo(now, vw, vh, rect, frac, strict);
   faceCamEl.classList.toggle('good', loose === 'ok');
   if (scan.mode === 'pindai') {
-    faceStatus.textContent = SAY[strict] + (strict === 'ok' ? ' — siap dipindai' : '');
+    faceStatus.textContent = SAY[strict] + (strict === 'ok' ? ' — siap discan' : '');
+    btnPindai.classList.toggle('ready', strict === 'ok' && !btnPindai.disabled);
   } else {
     // progres hanya berjalan selama wajah tetap di posisi; hilang > 0,3 dtk → ulang dari awal
     if (loose === 'ok' && (scan.prog > 0 || strict === 'ok')) { scan.prog = Math.min(1, scan.prog + dt / 3200); scan.lostAt = 0; }
@@ -400,25 +401,45 @@ function drawDots(face) {
 }
 function scanMode(m) {
   scan.mode = m; scanSec.dataset.mode = m;
-  $('#scanTitle').textContent = m === 'pindai' ? 'Pindai Wajah' : 'Memindai Wajah';
+  $('#scanTitle').textContent = m === 'pindai' ? 'Scan Wajah' : 'Memindai Wajah';
   Object.assign(scan, { prog: 0, lostAt: 0, finishing: false });
   scanBar.style.width = '0%'; scanChecks.forEach(li => li.className = '');
 }
-async function startFace(alive) {
-  faceErr.hidden = true; btnPindai.disabled = true; btnPindai.textContent = 'Mulai Pindai Wajah';
-  faceStatus.textContent = 'Menyiapkan kamera…';
-  if (faceCam.running && scan.ready) { tracker.start(); btnPindai.disabled = false; return; }
-  faceVid.classList.remove('on'); scan.ready = false;
-  try { await Promise.all([faceCam.start(), loadFaceModel()]); }
-  catch (err) {
-    if (err.aborted || !alive()) return;
-    faceCam.stop(); faceErr.textContent = err.message || MSG.generic; faceErr.hidden = false;
-    faceStatus.textContent = 'Kamera tidak tersedia'; btnPindai.textContent = 'Coba Lagi'; btnPindai.disabled = false; btnPindai.dataset.retry = '1';
-    return;
-  }
-  if (!alive()) { faceCam.stop(); return; }
-  scan.ready = true; faceVid.classList.add('on'); tracker.start(); btnPindai.disabled = false; delete btnPindai.dataset.retry;
+/* Kamera langsung tampil begitu stream siap. Model deteksi wajah (±18 MB, pertama kali diunduh)
+   dimuat paralel; tombol "Mulai Scan Wajah" baru aktif setelah model siap. Dulu video menunggu
+   keduanya selesai → di HP dengan sinyal lambat kamera terlihat "baru muncul belakangan". */
+function showFaceVideo() {
+  const vw = faceVid.videoWidth, vh = faceVid.videoHeight;
+  if (vw && G) { placeVideo(faceVid, fitRect(vw, vh, G.W, G.H, G.cy)); vidKey = [vw, vh, G.W, G.H].join(); }
+  faceVid.classList.add('on');
 }
+function faceFail(err) {
+  faceCam.stop(); faceVid.classList.remove('on');
+  faceErr.textContent = err.message || MSG.generic; faceErr.hidden = false;
+  faceStatus.textContent = 'Kamera tidak tersedia'; btnLabel('Coba Lagi'); btnPindai.disabled = false; btnPindai.dataset.retry = '1';
+}
+async function startFace(alive) {
+  faceErr.hidden = true; btnPindai.disabled = true; btnPindai.classList.remove('ready'); btnLabel('Mulai Scan Wajah');
+  if (faceCam.running && scan.ready) { tracker.start(); btnPindai.disabled = false; return; }
+  faceStatus.textContent = 'Menyiapkan kamera…';
+  faceVid.classList.remove('on'); scan.ready = false;
+  const model = loadFaceModel();
+  model.catch(() => {});
+  try { await faceCam.start(); }
+  catch (err) { if (!err.aborted && alive()) faceFail(err); return; }
+  if (!alive()) { faceCam.stop(); return; }
+  showFaceVideo();   // kamera tampil sekarang, tidak menunggu model
+  let modelReady = false;
+  model.then(() => { modelReady = true; });
+  await Promise.resolve();
+  if (!modelReady) { faceStatus.textContent = 'Posisikan wajah di dalam bingkai'; btnLabel('Menyiapkan pemindai…'); }
+  try { await model; }
+  catch (err) { if (alive()) faceFail(err); return; }
+  if (!alive()) return;
+  btnLabel('Mulai Scan Wajah');
+  scan.ready = true; tracker.start(); btnPindai.disabled = false; delete btnPindai.dataset.retry;
+}
+function btnLabel(t) { btnPindai.querySelector('span').textContent = t; }
 function stopFace() { tracker.stop(); faceCam.stop(); faceVid.classList.remove('on'); scan.ready = false; faceCamEl.classList.remove('good'); if (G) dotsCv.getContext('2d').clearRect(0, 0, G.W, G.H); }
 async function finishScan() {
   scan.finishing = true; const id = runId;
@@ -438,21 +459,38 @@ btnPindai.addEventListener('click', () => {
 /* ---------- 12 mengamankan · 13 terdaftar (simulasi) ---------- */
 enter.amankan = async alive => { if (await runChecklist('amankan', alive)) go('terdaftar', { replace: true }); };
 
+/* ---------- 13 wajah terdaftar → otomatis lanjut ke Buat PIN (tidak kembali ke awal) ---------- */
+let autoT = 0;
+enter.terdaftar = alive => {
+  const btn = $('#btnKePin'); let left = 3;
+  $('#autoSec').textContent = left; $('#autoNote').hidden = false;
+  btn.classList.remove('run'); void btn.offsetWidth; btn.classList.add('run');
+  clearInterval(autoT);
+  autoT = setInterval(() => {
+    if (!alive()) { clearInterval(autoT); return; }
+    left--; $('#autoSec').textContent = Math.max(left, 0);
+    if (left <= 0) { clearInterval(autoT); go('pin'); }
+  }, reduce ? 300 : 1000);
+};
+leave.terdaftar = () => { clearInterval(autoT); $('#btnKePin').classList.remove('run'); };
+$('#btnKePin').addEventListener('click', () => go('pin'));
+
 /* ---------- 13b buat PIN · konfirmasi PIN ---------- */
 // PIN hanya disimpan di memori sesi (simulasi; aslinya di-hash di server, tidak pernah disimpan polos).
 const pinSec = sec('pin'), pinBoxes = $$('#pinBoxes span'), pinBoxWrap = $('#pinBoxes'), pinHint = $('#pinHint'), keypad = $('#keypad');
 const pinUi = { val: '', first: '', busy: false };
 // tolak PIN yang terlalu mudah ditebak: semua sama, berurutan, atau tanggal lahir
 function pinWeak(p) {
-  if (/^(\d)\1{5}$/.test(p)) return 'PIN tidak boleh 6 angka yang sama.';
+  if (/^(\d)\1{5}$/.test(p)) return ['same', 'PIN tidak boleh 6 angka yang sama.'];
   const up = '0123456789', down = '9876543210';
-  if (up.includes(p) || down.includes(p)) return 'PIN tidak boleh angka berurutan.';
+  if (up.includes(p) || down.includes(p)) return ['seq', 'PIN tidak boleh angka berurutan.'];
   if (state.lahir) {
     const [y, m, d] = state.lahir.split('-');
-    if ([d + m + y.slice(2), y.slice(2) + m + d, d + m + y.slice(0, 2)].includes(p)) return 'PIN tidak boleh tanggal lahirmu.';
+    if ([d + m + y.slice(2), y.slice(2) + m + d, d + m + y.slice(0, 2)].includes(p)) return ['dob', 'PIN tidak boleh tanggal lahirmu.'];
   }
-  return '';
+  return null;
 }
+const markRule = r => $$('#pinRules li').forEach(li => li.classList.toggle('bad', li.dataset.r === r));
 function renderPin() {
   pinBoxes.forEach((b, i) => b.classList.toggle('fill', i < pinUi.val.length));
   pinBoxes.forEach((b, i) => b.classList.toggle('cur', i === pinUi.val.length));
@@ -468,7 +506,7 @@ function pinMode(m) {   // 'buat' | 'ulang'
   const h = $('#pinHead'); h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
   Object.assign(pinUi, { val: '', busy: false });
   pinBoxWrap.classList.remove('bad', 'ok'); keypad.classList.remove('lock');
-  setHint(pinHint, '', ''); renderPin();
+  setHint(pinHint, '', ''); markRule(null); renderPin();
 }
 async function pinFail(msg) {
   const id = runId;
@@ -483,7 +521,8 @@ async function pinDone() {
   const p = pinUi.val;
   if (cur === 'pin') {
     const weak = pinWeak(p);
-    if (weak) { pinFail(weak); return; }
+    if (weak) { markRule(weak[0]); pinFail(weak[1]); return; }
+    markRule(null);
     pinUi.first = p; pinUi.busy = true; keypad.classList.add('lock');
     const id = runId; await sleep(220); if (id === runId) go('pinulang', { replace: true });
     return;
@@ -529,8 +568,19 @@ $('#btnAktifkan').addEventListener('click', () => {
 const setProv = () => $$('[data-prov]').forEach(n => n.textContent = state.provider);
 enter.tautkan = async alive => { setProv(); if (await runChecklist('tautkan', alive)) go('aktif', { replace: true }); };
 enter.aktif = () => { setProv(); $('#sumLimit').textContent = rupiah(state.limit); };
-$('#btnBeranda').addEventListener('click', () => {
-  // MVP: belum ada beranda → kembali ke awal & hapus semua data sesi
+// setelah aktif → Beranda (bukan kembali ke halaman awal/login)
+$('#btnBeranda').addEventListener('click', () => go('beranda'));
+BACK.beranda = null;
+enter.beranda = () => {
+  setProv();
+  $('#homeNama').textContent = (state.name || 'Kinuy').split(' ')[0];
+  $('#homeLimit').textContent = rupiah(state.limit);
+};
+$$('[data-soon]').forEach(b => b.addEventListener('click', () => toast(b.dataset.soon === 'hapus'
+  ? 'Di versi penuh: data wajah dihapus permanen dan Face Pay nonaktif. Belum tersedia di MVP.'
+  : 'Belum tersedia di versi MVP ini.')));
+$('#btnUlangDemo').addEventListener('click', () => {
+  // demo: hapus semua data sesi lalu mulai dari awal
   if (state.ktpUrl) URL.revokeObjectURL(state.ktpUrl);
   state = fresh();
   $$('input').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; i.classList.remove('ok', 'bad'); });
@@ -538,7 +588,7 @@ $('#btnBeranda').addEventListener('click', () => {
   pinUi.first = ''; pinUi.val = '';
   checkAkun(); btnIzin.disabled = true;
   go('splash');
-  toast('Beranda belum tersedia di MVP. Pendaftaran demo selesai.');
+  toast('Data demo dihapus. Silakan mulai pendaftaran lagi.');
 });
 
 /* ---------- siklus hidup kamera ---------- */

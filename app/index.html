@@ -215,10 +215,11 @@
       <div class="shield-circle"><span><svg class="ic"><use href="#i-shield"/></svg></span></div>
       <h1 class="h-lg center">Izinkan Pemrosesan Data Wajah</h1>
       <p class="sub center">Rupa membutuhkan persetujuanmu sebelum mendaftarkan wajah.</p>
-      <ul class="card perks">
-        <li><span class="tip-ic"><svg class="ic"><use href="#i-lock"/></svg></span>Wajahmu disimpan sebagai template terenkripsi, bukan foto.</li>
-        <li><span class="tip-ic"><svg class="ic"><use href="#i-scan"/></svg></span>Hanya dipakai mencocokkan wajah (1:1) saat kamu membayar di kasir.</li>
-        <li><span class="tip-ic"><svg class="ic"><use href="#i-trash"/></svg></span>Kamu bisa menghapus data wajah kapan saja dari menu Profil.</li>
+      <p class="label sec-label">Cara Rupa menjaga data wajahmu</p>
+      <ul class="card perks sec">
+        <li><span class="tip-ic"><svg class="ic"><use href="#i-eye"/></svg></span><span><b>Liveness detection</b>Memastikan wajah asli dan hidup, bukan foto, video, atau topeng. Untuk wajah mirip atau kembar, tetap ada konfirmasi di kasir dan PIN di atas limit.</span></li>
+        <li><span class="tip-ic"><svg class="ic"><use href="#i-lock"/></svg></span><span><b>Enkripsi data</b>Wajah disimpan sebagai template terenkripsi, bukan foto, dan hanya dipakai saat kamu membayar.</span></li>
+        <li><span class="tip-ic"><svg class="ic"><use href="#i-trash"/></svg></span><span><b>Hapus kapan saja</b>Lewat <b class="inl">Profil › Keamanan › Hapus Data Wajah</b>. Data dihapus permanen, Face Pay langsung nonaktif.</span></li>
       </ul>
       <label class="consent"><input type="checkbox" id="cbIzin"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span>
         <span>Saya telah membaca dan menyetujui pemrosesan data biometrik wajah saya.</span></label>
@@ -241,19 +242,23 @@
         <path class="hex-line"/>
       </svg>
       <div class="scanline" id="faceLine"></div>
-      <h2 class="cam-title" id="scanTitle">Pindai Wajah</h2>
+      <h2 class="cam-title" id="scanTitle">Scan Wajah</h2>
       <p class="cam-status" id="faceStatus">Menyiapkan kamera…</p>
     </div>
     <div class="sheet">
       <div class="handle"></div>
       <div class="mode-pindai">
+        <div class="ready-head">
+          <h3 class="h-md">Siap scan wajah?</h3>
+          <p class="sub">Posisikan wajah di dalam bingkai, lalu ketuk tombol di bawah. Proses hanya ±3 detik.</p>
+        </div>
         <ul class="tips">
           <li><span class="tip-ic"><svg class="ic"><use href="#i-sun"/></svg></span>Pastikan cahaya cukup terang</li>
           <li><span class="tip-ic"><svg class="ic"><use href="#i-eye"/></svg></span>Lepas masker dan kacamata hitam</li>
           <li><span class="tip-ic"><svg class="ic"><use href="#i-scan"/></svg></span>Tatap lurus ke arah kamera</li>
         </ul>
         <p class="err" id="faceErr" hidden></p>
-        <button class="btn" id="btnPindai" disabled>Mulai Pindai Wajah</button>
+        <button class="btn cta" id="btnPindai" disabled><svg class="ic"><use href="#i-scan"/></svg><span>Mulai Scan Wajah</span></button>
       </div>
       <div class="mode-memindai">
         <h3 class="h-sm" id="scanHead">Tetap diam, jangan bergerak</h3>
@@ -304,7 +309,8 @@
       <h3 class="h-md">Wajah Berhasil Terdaftar</h3>
       <p class="sub">Face Pay siap dipakai di kasir Rupa.</p>
       <div class="pills"><span><svg class="ic"><use href="#i-check"/></svg>Template terenkripsi</span><span><svg class="ic"><use href="#i-check"/></svg>Liveness (simulasi)</span></div>
-      <button class="btn" data-go="pin">Lanjut Buat PIN</button>
+      <button class="btn auto" id="btnKePin"><span>Lanjut Buat PIN</span><i class="auto-bar"></i></button>
+      <p class="fine" id="autoNote">Lanjut otomatis dalam <b id="autoSec">3</b> detik</p>
     </div>
   </section>
 
@@ -320,6 +326,12 @@
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
       <p class="hint" id="pinHint" aria-live="polite"></p>
+      <ul class="pin-rules" id="pinRules" aria-label="Aturan PIN">
+        <li data-r="len">6 digit, hanya angka</li>
+        <li data-r="seq">Tidak berurutan, misal 123456 atau 654321</li>
+        <li data-r="same">Tidak sama semua, misal 111111</li>
+        <li data-r="dob">Bukan tanggal lahirmu</li>
+      </ul>
       <button class="link block" id="btnPinUlang" hidden>Buat ulang PIN</button>
     </div>
     <div class="foot pin-foot">
@@ -399,6 +411,33 @@
     </div>
     <div class="foot">
       <button class="btn" id="btnBeranda">Ke Beranda</button>
+    </div>
+  </section>
+
+  <!-- 17 · Beranda (MVP sederhana) -->
+  <section class="screen" data-screen="beranda">
+    <div class="body">
+      <div class="home-top">
+        <div class="logo-tile sm"><img src="favicon.svg" alt=""></div>
+        <div><p class="sub">Selamat datang,</p><h1 class="h-md" id="homeNama">Kinuy</h1></div>
+      </div>
+      <div class="home-card">
+        <p class="home-status"><span class="dot-on"></span>Face Pay aktif</p>
+        <p class="home-big">Bayar di kasir Rupa cukup dengan wajah</p>
+        <dl class="home-rows">
+          <div><dt>Sumber utama</dt><dd data-prov>GoPay</dd></div>
+          <div><dt>Limit tanpa PIN</dt><dd id="homeLimit">Rp500.000</dd></div>
+        </dl>
+      </div>
+      <p class="label">Pengaturan</p>
+      <div class="menu card">
+        <button data-soon><span class="tip-ic"><svg class="ic"><use href="#i-wallet"/></svg></span>Sumber pembayaran &amp; limit<svg class="ic chev"><use href="#i-back"/></svg></button>
+        <button data-soon><span class="tip-ic"><svg class="ic"><use href="#i-lock"/></svg></span>Ubah PIN Rupa<svg class="ic chev"><use href="#i-back"/></svg></button>
+        <button data-soon="hapus"><span class="tip-ic danger"><svg class="ic"><use href="#i-trash"/></svg></span>Hapus data wajah<svg class="ic chev"><use href="#i-back"/></svg></button>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="link block" id="btnUlangDemo">Ulangi demo pendaftaran</button>
     </div>
   </section>
 
