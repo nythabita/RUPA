@@ -138,10 +138,6 @@ form{margin-top:clamp(18px,4vh,28px)}
 .hero-hex{width:58%}
 .hero-line{animation:heroScan 2.6s var(--es) infinite alternate}
 @keyframes heroScan{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
-.float-chip{position:absolute;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:#fff;font-size:12.5px;font-weight:600;color:var(--teal-dd);box-shadow:0 10px 22px -12px rgba(13,20,20,.35)}
-.float-chip .ic{font-size:14px}
-.chip-tr{right:-6%;top:-3%;animation:bob 4s ease-in-out infinite}
-.chip-bl{left:-8%;top:62%;animation:bob 4s ease-in-out 1s infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
 [data-screen="onboard"] .sub{max-width:320px}
 
